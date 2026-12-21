@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>宿舍與租屋管理後台</title>
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#3d2817">
+  <script src="./config.js"></script>
+  <style>
+    :root {
+      --navy: #3d2817; --navy-deep: #2b1a0e; --primary: #b88339; --bg: #faf6ef;
+      --card: #ffffff; --border: #e6dac8; --text: #2b1d12; --muted: #7a6552;
+      --green: #166534; --red: #b91c1c; --amber: #b45309; --blue: #1d4ed8;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "Microsoft JhengHei", "Noto Sans TC", sans-serif; background: var(--bg); color: var(--text); padding-bottom: 78px; }
+    .topbar {
+      background: var(--navy); color: #fffaf0; padding: 12px 16px;
+      display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 40;
+    }
+    .topbar .brand { font-size: 16px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+    .topbar .actions { display: flex; gap: 8px; }
+    .top-btn {
+      background: rgba(255,255,255,0.12); color: #fffaf0; border: 1px solid rgba(255,255,255,0.22);
+      border-radius: 8px; padding: 6px 11px; font-size: 12.5px; font-weight: 700; cursor: pointer; text-decoration: none;
+    }
+    .wrap { max-width: 1180px; margin: 16px auto; padding: 0 14px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 18px; margin-bottom: 14px; box-shadow: 0 4px 16px rgba(61,40,23,0.05);
+    }
+    .card h2 {
+      margin: 0 0 14px; font-size: 16px; color: var(--navy);
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .stat { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
+    .stat .v { font-size: 24px; font-weight: 900; color: var(--navy); }
+    .stat .l { font-size: 12px; color: var(--muted); margin-top: 3px; font-weight: 700; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+    input, select, textarea {
+      padding: 8px 11px; border: 1.5px solid var(--border); border-radius: 10px;
+      font-size: 14px; font-family: inherit; background: #fff; color: var(--text);
+    }
+    .btn {
+      padding: 8px 14px; border: none; border-radius: 10px; font-size: 13.5px; font-weight: 700;
+      cursor: pointer; color: #fff; background: var(--primary); display: inline-flex; align-items: center; gap: 5px;
+    }
+    .btn-sm { padding: 5px 9px; font-size: 12px; border-radius: 8px; }
+    .btn-green { background: var(--green); }
+    .btn-red { background: var(--red); }
+    .btn-amber { background: var(--amber); }
+    .btn-outline { background: #fff; color: var(--text); border: 1.5px solid var(--border); }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 680px; }
+    th, td { padding: 10px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; text-align: center; }
+    th { background: #faf6ef; color: var(--navy); font-weight: 700; white-space: nowrap; border-bottom: 2px solid var(--border); }
+    td.left, th.left { text-align: left; }
+    .act-btns { display: inline-flex; gap: 5px; justify-content: center; align-items: center; white-space: nowrap; }
+    .badge { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+    .b-ok { background: #dcfce7; color: #166534; }
+    .b-warn { background: #fef3c7; color: #92400e; }
+    .b-err { background: #fee2e2; color: #991b1b; }
+    .b-info { background: #dbeafe; color: #1e40af; }
+    .b-gray { background: #f1f5f9; color: #475569; }
+    .alert-box {
+      border: 1.5px solid #fca5a5; background: #fef2f2; border-radius: 12px; padding: 14px; margin-bottom: 14px;
+    }
+    .alert-box h3 { margin: 0 0 8px; font-size: 15px; color: #991b1b; }
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; height: 64px; background: #fff;
+      border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(4, 1fr); z-index: 30;
+    }
+    .nav-btn {
+      border: none; background: none; display: flex; flex-direction: column; align-items: center;
+      justify-content: center; gap: 2px; font-size: 12px; font-weight: 700; color: var(--muted); cursor: pointer;
+    }
+    .nav-btn .ico { font-size: 20px; }
+    .nav-btn.active { color: var(--primary); }
+    .page { display: none; }
+    .page.active { display: block; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; }
+    .form-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 700; color: var(--muted); }
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(15,23,42,0.58); display: none;
+      align-items: center; justify-content: center; z-index: 90; padding: 14px;
+    }
+    .modal-box { background: #fff; border-radius: 16px; max-width: 660px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 20px; }
+    .toast {
+      position: fixed; top: 64px; left: 50%; transform: translateX(-50%); background: var(--navy);
+      color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 13.5px; font-weight: 700; z-index: 120; display: none;
+    }
+    .toast.err { background: var(--red); }
+    .login-box { max-width: 380px; margin: 70px auto; text-align: center; }
+  </style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">🏠 宿舍與租屋管理後台 <span style="font-size:11px;color:#e5c48c;">v1</span></div>
+  <div class="actions" id="top-actions" style="display:none;">
+    <a class="top-btn" href="./index.html">首頁</a>
+    <button class="top-btn" onclick="openChangePin()">改密碼</button>
+    <button class="top-btn" onclick="logout()">登出</button>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<!-- 登入畫面 -->
+<div id="login-view" class="wrap">
+  <div class="card login-box">
+    <h2 style="justify-content:center;font-size:19px;">🔐 房東／管理師登入</h2>
+    <p style="font-size:13px;color:var(--muted);margin:0 0 14px;">請輸入管理密碼（預設 8888，登入後可修改）</p>
+    <input type="password" id="login-pin" placeholder="請輸入管理密碼" style="width:100%;text-align:center;font-size:16px;" onkeydown="if(event.key==='Enter')doLogin()">
+    <button class="btn" style="width:100%;justify-content:center;margin-top:12px;padding:11px;" onclick="doLogin()">登入系統</button>
+  </div>
+</div>
+
+<!-- 主畫面 -->
+<div id="main-view" class="wrap" style="display:none;">
+
+  <!-- 1. 總覽待辦 -->
+  <div id="pg-dash" class="page active">
+    <div class="row" style="justify-content:space-between;">
+      <div class="row" style="margin:0;">
+        <label style="font-size:13px;font-weight:700;color:var(--muted);">檢視月份</label>
+        <input type="month" id="dash-month" onchange="loadDashboard()">
+      </div>
+      <button class="btn btn-sm btn-outline" onclick="loadDashboard()">🔄 重新整理</button>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><div class="v" id="st-paid" style="color:var(--green);">$0</div><div class="l" id="st-exp">本月實收 / 應收 $0</div></div>
+      <div class="stat"><div class="v" id="st-occ">0 / 0</div><div class="l">已入住 / 總房數</div></div>
+      <div class="stat"><div class="v" id="st-verify" style="color:var(--amber);">0</div><div class="l">住戶已回報・待核帳</div></div>
+      <div class="stat"><div class="v" id="st-overdue" style="color:var(--red);">0</div><div class="l">逾期未繳（含電子鎖待停權）</div></div>
+    </div>
+
+    <!-- 欠租電子鎖停權待辦 -->
+    <div id="overdue-panel" style="display:none;" class="alert-box">
+      <h3>🚨 欠租逾期與 WAFERLOCK 電子鎖停權提醒</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>物件房號</th><th>住戶</th><th>月份</th><th>未繳金額</th><th>逾期天數</th><th>電子鎖密碼編號</th><th>電子鎖狀態</th><th>操作</th></tr></thead>
+          <tbody id="overdue-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 待核帳清單 -->
+    <div class="card">
+      <h2><span>💰 住戶已匯款・待核帳清單</span></h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>物件房號</th><th>住戶</th><th>月份</th><th>應繳金額</th><th>匯款後五碼</th><th>回報時間</th><th>操作</th></tr></thead>
+          <tbody id="verify-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 30 天內租約到期 -->
+    <div class="card">
+      <h2><span>📋 30 天內租約即將到期</span></h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>物件房號</th><th>住戶</th><th>到期日</th><th>剩餘天數</th></tr></thead>
+          <tbody id="lease-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. 房號與電子鎖 -->
+  <div id="pg-rooms" class="page">
+    <div class="card">
+      <h2>
+        <span>🏠 物件房號、住戶與電子鎖管理</span>
+        <button class="btn btn-sm" onclick="openRoomModal(null)">＋ 新增房間</button>
+      </h2>
+      <div class="row">
+        <select id="rm-filter-bldg" onchange="renderRooms()"><option value="">全部棟別／物件</option></select>
+        <select id="rm-filter-type" onchange="renderRooms()">
+          <option value="">全部類型</option>
+          <option value="員工宿舍">員工宿舍</option>
+          <option value="出租套房">出租套房</option>
+        </select>
+        <input id="rm-search" placeholder="搜尋房號或住戶姓名…" oninput="renderRooms()">
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th class="left">棟別 / 房號</th><th>類型</th><th>狀態</th><th>住戶</th>
+              <th>月租 / 押金</th><th>繳費方式</th><th>最新電錶</th><th>租約到期</th>
+              <th>電子鎖編號 / 狀態</th><th>LINE</th><th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="rooms-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. 每月帳單與抄錶 -->
+  <div id="pg-bills" class="page">
+    <div class="card">
+      <h2>
+        <span>🧾 每月抄錶開帳與繳租紀錄</span>
+        <div class="act-btns">
+          <button class="btn btn-sm btn-green" onclick="batchCreateBills()">⚡ 一鍵產生本月帳單</button>
+          <button class="btn btn-sm btn-outline" onclick="exportBillsCsv()">📥 匯出 CSV</button>
+        </div>
+      </h2>
+      <div class="row">
+        <input type="month" id="bill-month" onchange="loadBills()">
+        <select id="bill-status-filter" onchange="renderBills()">
+          <option value="">全部狀態</option>
+          <option value="未繳">未繳</option>
+          <option value="待核帳">待核帳</option>
+          <option value="已繳清">已繳清</option>
+          <option value="薪資代扣">薪資代扣</option>
+        </select>
+        <input id="bill-search" placeholder="搜尋棟別、房號或姓名…" oninput="renderBills()">
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th class="left">棟別 / 房號</th><th>住戶</th><th>租金</th>
+              <th>電錶（上期→本期 / 度數）</th><th>電費</th><th>其他</th>
+              <th>應繳總額</th><th>期限</th><th>狀態 / 後五碼</th><th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="bills-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. 報修管理 -->
+  <div id="pg-repairs" class="page">
+    <div class="card">
+      <h2>
+        <span>🔧 住戶報修管理</span>
+        <button class="btn btn-sm btn-outline" onclick="loadRepairs()">🔄 重新整理</button>
+      </h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>報修時間</th><th>物件房號</th><th>住戶</th><th>類別</th><th class="left">問題描述</th><th>狀態</th><th>處理備註</th><th>操作</th></tr></thead>
+          <tbody id="repairs-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- 底部導覽 -->
+<nav class="bottom-nav" id="bottom-nav" style="display:none;">
+  <button class="nav-btn active" id="nav-dash" onclick="switchPage('dash')"><span class="ico">📊</span><span>總覽待辦</span></button>
+  <button class="nav-btn" id="nav-rooms" onclick="switchPage('rooms')"><span class="ico">🏠</span><span>房號電子鎖</span></button>
+  <button class="nav-btn" id="nav-bills" onclick="switchPage('bills')"><span class="ico">🧾</span><span>帳單抄錶</span></button>
+  <button class="nav-btn" id="nav-repairs" onclick="switchPage('repairs')"><span class="ico">🔧</span><span>報修管理</span></button>
+</nav>
+
+<!-- 彈窗（刻意不綁背景點擊關閉，避免設定到一半誤觸遺失資料） -->
+<div class="modal-bg" id="modal-bg">
+  <div class="modal-box" id="modal-box"></div>
+</div>
+
+<script>
+let TOKEN = sessionStorage.getItem('yj_dorm_token') || '';
+let ROOMS = [];
+let BILLS = [];
+let REPAIRS = [];
+let BANK_INFO = '';
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+
+function showToast(msg, isErr) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast' + (isErr ? ' err' : '');
+  el.style.display = 'block';
+  clearTimeout(window._t);
+  window._t = setTimeout(() => el.style.display = 'none', 3400);
+}
+
+function curMonthIso() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+}
+
+function openModal(html) {
+  document.getElementById('modal-box').innerHTML = html;
+  document.getElementById('modal-bg').style.display = 'flex';
+}
+function closeModal() {
+  document.getElementById('modal-bg').style.display = 'none';
+}
+
+function copyText(txt) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(() => showToast('✅ 已複製文字')).catch(() => fallbackCopy(txt));
+  } else fallbackCopy(txt);
+}
+function fallbackCopy(txt) {
+  const ta = document.createElement('textarea');
+  ta.value = txt; document.body.appendChild(ta); ta.select();
+  document.execCommand('copy'); document.body.removeChild(ta);
+  showToast('✅ 已複製文字');
+}
+
+async function apiGet(action, extra) {
+  const res = await window.dormGet({ action, token: TOKEN, ...(extra || {}) });
+  if (res.unauthorized) { logout(); showToast('登入已逾期，請重新登入', true); }
+  return res;
+}
+async function apiPost(action, extra) {
+  const res = await window.dormPost({ action, token: TOKEN, ...(extra || {}) });
+  if (res.unauthorized) { logout(); showToast('登入已逾期，請重新登入', true); }
+  return res;
+}
+
+async function doLogin() {
+  const pin = document.getElementById('login-pin').value.trim();
+  if (!pin) return showToast('請輸入密碼', true);
+  const res = await window.dormPost({ action: 'admin_login', pin });
+  if (!res.success) return showToast(res.error || '登入失敗', true);
+  TOKEN = res.token;
+  sessionStorage.setItem('yj_dorm_token', TOKEN);
+  enterApp();
+}
+
+function logout() {
+  TOKEN = '';
+  sessionStorage.removeItem('yj_dorm_token');
+  document.getElementById('login-view').style.display = 'block';
+  document.getElementById('main-view').style.display = 'none';
+  document.getElementById('bottom-nav').style.display = 'none';
+  document.getElementById('top-actions').style.display = 'none';
+}
+
+function enterApp() {
+  document.getElementById('login-view').style.display = 'none';
+  document.getElementById('main-view').style.display = 'block';
+  document.getElementById('bottom-nav').style.display = 'grid';
+  document.getElementById('top-actions').style.display = 'flex';
+  const m = curMonthIso();
+  document.getElementById('dash-month').value = m;
+  document.getElementById('bill-month').value = m;
+  loadDashboard();
+  loadRooms();
+}
+
+function switchPage(p) {
+  ['dash', 'rooms', 'bills', 'repairs'].forEach(k => {
+    document.getElementById('pg-' + k).classList.toggle('active', k === p);
+    document.getElementById('nav-' + k).classList.toggle('active', k === p);
+  });
+  if (p === 'dash') loadDashboard();
+  if (p === 'rooms') loadRooms();
+  if (p === 'bills') loadBills();
+  if (p === 'repairs') loadRepairs();
+}
+
+function openChangePin() {
+  openModal(`
+    <h3 style="margin-top:0;">🔐 修改後台密碼</h3>
+    <div class="form-grid">
+      <label>目前密碼<input type="password" id="pin-old"></label>
+      <label>新密碼（至少4碼）<input type="password" id="pin-new"></label>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;">
+      <button class="btn btn-outline" onclick="closeModal()">取消</button>
+      <button class="btn" onclick="submitChangePin()">儲存新密碼</button>
+    </div>
+  `);
+}
+async function submitChangePin() {
+  const res = await apiPost('admin_change_pin', {
+    oldPin: document.getElementById('pin-old').value.trim(),
+    newPin: document.getElementById('pin-new').value.trim()
+  });
+  if (res.success) { showToast('✅ 密碼已更新'); closeModal(); }
+  else showToast(res.error || '失敗', true);
+}
+
+// ---- 1. 總覽待辦 ----
+async function loadDashboard() {
+  const month = document.getElementById('dash-month').value || curMonthIso();
+  const res = await apiGet('admin_dashboard', { month });
+  if (!res.success) return;
+  BANK_INFO = res.bankInfo || '';
+  const s = res.stats;
+  document.getElementById('st-paid').textContent = '$' + (s.monthPaid || 0).toLocaleString();
+  document.getElementById('st-exp').textContent = '本月實收 / 應收 $' + (s.monthExpected || 0).toLocaleString();
+  document.getElementById('st-occ').textContent = `${s.occupiedRooms} / ${s.totalRooms}`;
+  document.getElementById('st-verify').textContent = s.monthPendingVerify;
+  document.getElementById('st-overdue').textContent = s.overdueCount;
+
+  // 欠租電子鎖提醒
+  const ovPanel = document.getElementById('overdue-panel');
+  if (res.overdueLocks && res.overdueLocks.length) {
+    ovPanel.style.display = 'block';
+    document.getElementById('overdue-body').innerHTML = res.overdueLocks.map(o => `
+      <tr>
+        <td><strong>${o.building} ${o.roomNo}</strong></td>
+        <td>${o.tenantName}</td>
+        <td>${o.month}</td>
+        <td style="color:var(--red);font-weight:800;">$${o.total.toLocaleString()}</td>
+        <td><span class="badge b-err">逾期 ${o.overdueDays} 天</span></td>
+        <td><strong>${o.lockCode}</strong></td>
+        <td>${o.lockStatus === '已停權' ? '<span class="badge b-err">已停權</span>' : '<span class="badge b-warn">使用中（待停權）</span>'}</td>
+        <td>
+          <div class="act-btns">
+            ${o.lockStatus !== '已停權' && o.rowIndex
+              ? `<button class="btn btn-sm btn-red" onclick="toggleLock(${o.rowIndex},'已停權')">🔐 標記已停權</button>`
+              : (o.rowIndex ? `<button class="btn btn-sm btn-outline" onclick="toggleLock(${o.rowIndex},'使用中')">🔓 恢復權限</button>` : '')}
+          </div>
+        </td>
+      </tr>
+    `).join('');
+  } else {
+    ovPanel.style.display = 'none';
+  }
+
+  // 待核帳
+  const vList = res.pendingVerifyBills || [];
+  document.getElementById('verify-body').innerHTML = vList.length ? vList.map(b => `
+    <tr>
+      <td><strong>${b.building} ${b.roomNo}</strong></td>
+      <td>${b.tenantName}</td>
+      <td>${b.month}</td>
+      <td style="font-weight:800;">$${b.total.toLocaleString()}</td>
+      <td><span class="badge b-info">${b.last5 || '—'}</span></td>
+      <td>${b.reportedAt || '—'}</td>
+      <td>
+        <div class="act-btns">
+          <button class="btn btn-sm btn-green" onclick="markPaid(${b.rowIndex}, true)">✅ 核帳並推收據</button>
+          <button class="btn btn-sm btn-outline" onclick="markPaid(${b.rowIndex}, false)">僅標記已繳</button>
+        </div>
+      </td>
+    </tr>
+  `).join('') : '<tr><td colspan="7" style="color:var(--muted);">目前無待核帳項目</td></tr>';
+
+  // 30天內租約到期
+  const lList = res.expiringLeases || [];
+  document.getElementById('lease-body').innerHTML = lList.length ? lList.map(l => `
+    <tr>
+      <td><strong>${l.building} ${l.roomNo}</strong></td>
+      <td>${l.tenantName}</td>
+      <td>${l.leaseEnd}</td>
+      <td>${l.leftDays < 0 ? `<span class="badge b-err">已到期 ${Math.abs(l.leftDays)} 天</span>` : `<span class="badge b-warn">剩 ${l.leftDays} 天</span>`}</td>
+    </tr>
+  `).join('') : '<tr><td colspan="4" style="color:var(--muted);">未來 30 天內無到期租約</td></tr>';
+}
+
+// ---- 2. 房號與電子鎖 ----
+async function loadRooms() {
+  const res = await apiGet('admin_list_rooms');
+  if (!res.success) return;
+  ROOMS = res.rooms || [];
+  const bldgs = Array.from(new Set(ROOMS.map(r => r.building).filter(Boolean)));
+  const sel = document.getElementById('rm-filter-bldg');
+  const prev = sel.value;
+  sel.innerHTML = '<option value="">全部棟別／物件</option>' + bldgs.map(b => `<option value="${b}">${b}</option>`).join('');
+  if (prev) sel.value = prev;
+  renderRooms();
+}
+
+function renderRooms() {
+  const bldg = document.getElementById('rm-filter-bldg').value;
+  const typ = document.getElementById('rm-filter-type').value;
+  const q = (document.getElementById('rm-search').value || '').trim().toLowerCase();
+  const list = ROOMS.filter(r =>
+    (!bldg || r.building === bldg) &&
+    (!typ || r.roomType === typ) &&
+    (!q || r.roomNo.toLowerCase().includes(q) || r.tenantName.toLowerCase().includes(q) || r.building.toLowerCase().includes(q))
+  );
+
+  document.getElementById('rooms-body').innerHTML = list.length ? list.map(r => `
+    <tr>
+      <td class="left"><strong>${r.building} ${r.roomNo}</strong></td>
+      <td><span class="badge ${r.roomType==='員工宿舍'?'b-info':'b-gray'}">${r.roomType}</span></td>
+      <td><span class="badge ${r.status==='已入住'?'b-ok':(r.status==='空房'?'b-gray':'b-warn')}">${r.status}</span></td>
+      <td><strong>${r.tenantName || '—'}</strong><div style="font-size:11px;color:var(--muted);">${r.phone || ''}</div></td>
+      <td>$${r.rent.toLocaleString()} <div style="font-size:11px;color:var(--muted);">押 $${r.deposit.toLocaleString()}</div></td>
+      <td>${r.payMethod}<div style="font-size:11px;color:var(--muted);">每月 ${r.dueDay} 號</div></td>
+      <td>${r.lastMeter} 度<div style="font-size:11px;color:var(--muted);">$${r.elecRate}/度</div></td>
+      <td>${r.leaseEnd || '—'}</td>
+      <td>
+        <div><strong>${r.lockCode || '未登記'}</strong></div>
+        <span class="badge ${r.lockStatus==='已停權'?'b-err':'b-ok'}">${r.lockStatus}</span>
+      </td>
+      <td>${r.lineId ? '<span class="badge b-ok">已綁定</span>' : '<span class="badge b-warn">未綁定</span>'}</td>
+      <td>
+        <div class="act-btns">
+          <button class="btn btn-sm btn-outline" onclick="openRoomModal(${r.rowIndex})">編輯</button>
+          <button class="btn btn-sm ${r.lockStatus==='已停權'?'btn-green':'btn-red'}" onclick="toggleLock(${r.rowIndex},'${r.lockStatus==='已停權'?'使用中':'已停權'}')">${r.lockStatus==='已停權'?'🔓 恢復':'🔐 停權'}</button>
+          ${r.status==='已入住' ? `<button class="btn btn-sm btn-amber" onclick="openCheckout(${r.rowIndex})">退租</button>` : ''}
+        </div>
+      </td>
+    </tr>
+  `).join('') : '<tr><td colspan="11" style="color:var(--muted);">尚無房間資料，請點右上角「＋ 新增房間」</td></tr>';
+}
+
+function openRoomModal(rowIndex) {
+  const r = rowIndex ? ROOMS.find(x => x.rowIndex === rowIndex) : {
+    roomType: '出租套房', status: '已入住', dueDay: 5, payMethod: '自行轉帳', elecRate: 5, lastMeter: 0, lockStatus: '使用中'
+  };
+  openModal(`
+    <h3 style="margin-top:0;">${rowIndex ? '編輯房間：' + r.building + ' ' + r.roomNo : '新增房間與住戶'}</h3>
+    <div class="form-grid">
+      <label>棟別 / 物件名稱<input id="rm-bldg" value="${r.building||''}" placeholder="例：桃園中正A棟 / 優佳宿舍"></label>
+      <label>房號<input id="rm-no" value="${r.roomNo||''}" placeholder="例：301"></label>
+      <label>物件類型
+        <select id="rm-type">
+          <option ${r.roomType==='出租套房'?'selected':''}>出租套房</option>
+          <option ${r.roomType==='員工宿舍'?'selected':''}>員工宿舍</option>
+        </select>
+      </label>
+      <label>房間狀態
+        <select id="rm-status">
+          <option ${r.status==='已入住'?'selected':''}>已入住</option>
+          <option ${r.status==='空房'?'selected':''}>空房</option>
+          <option ${r.status==='維修中'?'selected':''}>維修中</option>
+        </select>
+      </label>
+      <label>住戶姓名<input id="rm-name" value="${r.tenantName||''}"></label>
+      <label>住戶手機<input id="rm-phone" value="${r.phone||''}" placeholder="09XXXXXXXX"></label>
+      <label>月租金 ($)<input id="rm-rent" type="number" value="${r.rent||''}"></label>
+      <label>押金 ($)<input id="rm-dep" type="number" value="${r.deposit||''}"></label>
+      <label>每月繳租日(1~28)<input id="rm-due" type="number" min="1" max="28" value="${r.dueDay||5}"></label>
+      <label>繳費方式
+        <select id="rm-pay">
+          <option ${r.payMethod==='自行轉帳'?'selected':''}>自行轉帳</option>
+          <option ${r.payMethod==='薪資代扣'?'selected':''}>薪資代扣</option>
+          <option ${r.payMethod==='現金'?'selected':''}>現金</option>
+        </select>
+      </label>
+      <label>每度電費 ($)<input id="rm-erate" type="number" step="0.5" value="${r.elecRate||5}"></label>
+      <label>最新電錶度數<input id="rm-meter" type="number" step="0.1" value="${r.lastMeter??0}"></label>
+      <label>起租日<input id="rm-start" type="date" value="${r.leaseStart||''}"></label>
+      <label>到期日<input id="rm-end" type="date" value="${r.leaseEnd||''}"></label>
+      <label>WAFERLOCK 密碼編號<input id="rm-lockcode" value="${r.lockCode||''}" placeholder="例：#05 或 301房密碼"></label>
+      <label>電子鎖權限狀態
+        <select id="rm-lockst">
+          <option ${r.lockStatus==='使用中'?'selected':''}>使用中</option>
+          <option ${r.lockStatus==='已停權'?'selected':''}>已停權</option>
+          <option ${r.lockStatus==='未設定'?'selected':''}>未設定</option>
+        </select>
+      </label>
+      <label style="grid-column:1 / -1;">LINE User ID（住戶從 LINE 綁定會自動寫入，也可手動填）
+        <input id="rm-line" value="${r.lineId||''}">
+      </label>
+      <label style="grid-column:1 / -1;">備註<input id="rm-note" value="${r.note||''}"></label>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:space-between;margin-top:16px;">
+      ${rowIndex ? `<button class="btn btn-red" onclick="deleteRoom(${rowIndex})">刪除房間</button>` : '<span></span>'}
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-outline" onclick="closeModal()">取消</button>
+        <button class="btn" onclick="saveRoom(${rowIndex||0},'${r.roomId||''}')">儲存設定</button>
+      </div>
+    </div>
+  `);
+}
+
+async function saveRoom(rowIndex, roomId) {
+  const res = await apiPost('admin_save_room', {
+    rowIndex: rowIndex || undefined,
+    roomId: roomId || undefined,
+    building: document.getElementById('rm-bldg').value.trim(),
+    roomNo: document.getElementById('rm-no').value.trim(),
+    roomType: document.getElementById('rm-type').value,
+    status: document.getElementById('rm-status').value,
+    tenantName: document.getElementById('rm-name').value.trim(),
+    phone: document.getElementById('rm-phone').value.trim(),
+    rent: document.getElementById('rm-rent').value,
+    deposit: document.getElementById('rm-dep').value,
+    dueDay: document.getElementById('rm-due').value,
+    payMethod: document.getElementById('rm-pay').value,
+    elecRate: document.getElementById('rm-erate').value,
+    lastMeter: document.getElementById('rm-meter').value,
+    leaseStart: document.getElementById('rm-start').value,
+    leaseEnd: document.getElementById('rm-end').value,
+    lockCode: document.getElementById('rm-lockcode').value.trim(),
+    lockStatus: document.getElementById('rm-lockst').value,
+    lineId: document.getElementById('rm-line').value.trim(),
+    note: document.getElementById('rm-note').value.trim()
+  });
+  if (res.success) { showToast('✅ 房間資料已儲存'); closeModal(); loadRooms(); }
+  else showToast(res.error || '儲存失敗', true);
+}
+
+async function deleteRoom(rowIndex) {
+  if (!confirm('確定要刪除此房間資料？')) return;
+  const res = await apiPost('admin_delete_room', { rowIndex });
+  if (res.success) { showToast('已刪除'); closeModal(); loadRooms(); }
+}
+
+async function toggleLock(rowIndex, newStatus) {
+  const res = await apiPost('admin_toggle_lock', { rowIndex, lockStatus: newStatus });
+  if (res.success) {
+    showToast(newStatus === '已停權' ? '🔐 已標記電子鎖為「已停權」' : '🔓 已標記電子鎖為「使用中」');
+    loadRooms();
+    loadDashboard();
+  }
+}
+
+function openCheckout(rowIndex) {
+  const r = ROOMS.find(x => x.rowIndex === rowIndex);
+  if (!r) return;
+  openModal(`
+    <h3 style="margin-top:0;">📦 辦理退租點交：${r.building} ${r.roomNo}（${r.tenantName}）</h3>
+    <p style="font-size:13.5px;color:var(--muted);line-height:1.6;">
+      目前押金：<strong>$${r.deposit.toLocaleString()}</strong>｜WAFERLOCK 密碼編號：<strong>${r.lockCode || '未登記'}</strong><br>
+      確認退租後，房間將改為「空房」、清空住戶綁定，並自動將電子鎖標記為「已停權」。
+    </p>
+    <div class="form-grid">
+      <label>退租最終電錶度數（選填）<input id="co-meter" type="number" step="0.1" value="${r.lastMeter}"></label>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;">
+      <button class="btn btn-outline" onclick="closeModal()">取消</button>
+      <button class="btn btn-red" onclick="confirmCheckout(${rowIndex})">確認退租</button>
+    </div>
+  `);
+}
+async function confirmCheckout(rowIndex) {
+  const res = await apiPost('admin_checkout_room', { rowIndex, finalMeter: document.getElementById('co-meter').value });
+  if (res.success) {
+    closeModal();
+    alert(res.reminder || '已完成退租');
+    loadRooms();
+    loadDashboard();
+  }
+}
+
+// ---- 3. 每月帳單與抄錶 ----
+async function loadBills() {
+  const month = document.getElementById('bill-month').value || curMonthIso();
+  const res = await apiGet('admin_list_bills', { month });
+  if (!res.success) return;
+  BILLS = res.bills || [];
+  BANK_INFO = res.bankInfo || BANK_INFO;
+  renderBills();
+}
+
+function renderBills() {
+  const st = document.getElementById('bill-status-filter').value;
+  const q = (document.getElementById('bill-search').value || '').trim().toLowerCase();
+  const list = BILLS.filter(b =>
+    (!st || b.status === st) &&
+    (!q || b.building.toLowerCase().includes(q) || b.roomNo.toLowerCase().includes(q) || b.tenantName.toLowerCase().includes(q))
+  );
+
+  const stBadge = s => {
+    if (s === '已繳清' || s === '薪資代扣') return `<span class="badge b-ok">${s}</span>`;
+    if (s === '待核帳') return `<span class="badge b-info">${s}</span>`;
+    return `<span class="badge b-err">${s}</span>`;
+  };
+
+  document.getElementById('bills-body').innerHTML = list.length ? list.map(b => `
+    <tr>
+      <td class="left"><strong>${b.building} ${b.roomNo}</strong></td>
+      <td>${b.tenantName}</td>
+      <td>$${b.rent.toLocaleString()}</td>
+      <td>${b.prevMeter} → ${b.currMeter} <div style="font-size:11px;color:var(--muted);">用 ${b.usedKwh} 度 × $${b.elecRate}</div></td>
+      <td>$${b.elecFee.toLocaleString()}</td>
+      <td>$${b.otherFee.toLocaleString()}<div style="font-size:11px;color:var(--muted);">${b.otherNote||''}</div></td>
+      <td style="font-weight:900;color:var(--navy);">$${b.total.toLocaleString()}</td>
+      <td>${b.dueDate || '—'}</td>
+      <td>${stBadge(b.status)}${b.last5 ? `<div style="font-size:11px;color:var(--blue);margin-top:2px;">後五碼 ${b.last5}</div>` : ''}</td>
+      <td>
+        <div class="act-btns">
+          <button class="btn btn-sm btn-outline" onclick="openBillModal(${b.rowIndex})">📝 抄錶</button>
+          <button class="btn btn-sm" onclick="pushBill(${b.rowIndex}, false)">📨 推帳單</button>
+          <button class="btn btn-sm btn-outline" onclick="copyBillText(${b.rowIndex})">📋 複製</button>
+          ${b.status !== '已繳清' && b.status !== '薪資代扣'
+            ? `<button class="btn btn-sm btn-green" onclick="markPaid(${b.rowIndex}, true)">✅ 已繳</button>` : ''}
+        </div>
+      </td>
+    </tr>
+  `).join('') : '<tr><td colspan="10" style="color:var(--muted);">本月尚無帳單，請按右上角「⚡ 一鍵產生本月帳單」</td></tr>';
+}
+
+async function batchCreateBills() {
+  const month = document.getElementById('bill-month').value || curMonthIso();
+  const res = await apiPost('admin_batch_bills', { month });
+  if (res.success) {
+    showToast(`✅ 已為 ${month} 建立 ${res.created} 筆新帳單`);
+    loadBills();
+  } else showToast(res.error || '建立失敗', true);
+}
+
+function openBillModal(rowIndex) {
+  const b = BILLS.find(x => x.rowIndex === rowIndex);
+  if (!b) return;
+  openModal(`
+    <h3 style="margin-top:0;">📝 抄錶與編輯帳單：${b.building} ${b.roomNo}（${b.tenantName} / ${b.month}）</h3>
+    <div class="form-grid">
+      <label>月租金 ($)<input id="b-rent" type="number" value="${b.rent}" oninput="calcBillPreview()"></label>
+      <label>上期電錶度數<input id="b-prev" type="number" step="0.1" value="${b.prevMeter}" oninput="calcBillPreview()"></label>
+      <label>本期電錶度數<input id="b-curr" type="number" step="0.1" value="${b.currMeter}" oninput="calcBillPreview()"></label>
+      <label>每度電費 ($)<input id="b-rate" type="number" step="0.5" value="${b.elecRate}" oninput="calcBillPreview()"></label>
+      <label>其他費用 ($)<input id="b-other" type="number" value="${b.otherFee||0}" oninput="calcBillPreview()"></label>
+      <label>其他說明<input id="b-onote" value="${b.otherNote||''}" placeholder="例：水費、清潔費"></label>
+      <label>繳費期限<input id="b-due" type="date" value="${b.dueDate||''}"></label>
+      <label>繳費狀態
+        <select id="b-status">
+          <option ${b.status==='未繳'?'selected':''}>未繳</option>
+          <option ${b.status==='待核帳'?'selected':''}>待核帳</option>
+          <option ${b.status==='已繳清'?'selected':''}>已繳清</option>
+          <option ${b.status==='薪資代扣'?'selected':''}>薪資代扣</option>
+        </select>
+      </label>
+    </div>
+    <div id="b-preview" style="margin-top:12px;padding:12px;background:#faf6ef;border:1px solid var(--border);border-radius:10px;font-size:14px;"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;">
+      <button class="btn btn-outline" onclick="closeModal()">取消</button>
+      <button class="btn" onclick="saveBill(${rowIndex})">儲存並更新電錶</button>
+    </div>
+  `);
+  calcBillPreview();
+}
+
+function calcBillPreview() {
+  const rent = Number(document.getElementById('b-rent').value) || 0;
+  const prev = Number(document.getElementById('b-prev').value) || 0;
+  const curr = Number(document.getElementById('b-curr').value) || 0;
+  const rate = Number(document.getElementById('b-rate').value) || 5;
+  const other = Number(document.getElementById('b-other').value) || 0;
+  const used = Math.max(0, Number((curr - prev).toFixed(1)));
+  const elec = Math.round(used * rate);
+  const total = rent + elec + other;
+  document.getElementById('b-preview').innerHTML =
+    `用電 <strong>${used}</strong> 度 × $${rate} = 電費 <strong>$${elec.toLocaleString()}</strong>　｜　` +
+    `本期應繳總額：<strong style="color:var(--red);font-size:17px;">$${total.toLocaleString()}</strong>`;
+}
+
+async function saveBill(rowIndex) {
+  const b = BILLS.find(x => x.rowIndex === rowIndex);
+  const res = await apiPost('admin_save_bill', {
+    rowIndex, billId: b.billId, month: b.month, roomId: b.roomId,
+    building: b.building, roomNo: b.roomNo, tenantName: b.tenantName, payMethod: b.payMethod,
+    rent: document.getElementById('b-rent').value,
+    prevMeter: document.getElementById('b-prev').value,
+    currMeter: document.getElementById('b-curr').value,
+    elecRate: document.getElementById('b-rate').value,
+    otherFee: document.getElementById('b-other').value,
+    otherNote: document.getElementById('b-onote').value.trim(),
+    dueDate: document.getElementById('b-due').value,
+    status: document.getElementById('b-status').value,
+    last5: b.last5, reportedAt: b.reportedAt, paidAt: b.paidAt, notifiedAt: b.notifiedAt, note: b.note
+  });
+  if (res.success) { showToast('✅ 帳單與最新電錶已更新'); closeModal(); loadBills(); }
+  else showToast(res.error || '失敗', true);
+}
+
+async function pushBill(rowIndex, isRemind) {
+  const res = await apiPost('admin_push_bill', { rowIndex, isRemind });
+  if (res.success) { showToast('✅ 已透過 LINE 推送帳單卡給住戶'); loadBills(); }
+  else showToast(res.error || '推播失敗', true);
+}
+
+function copyBillText(rowIndex) {
+  const b = BILLS.find(x => x.rowIndex === rowIndex);
+  if (!b) return;
+  const lines = [
+    `🧾【${b.month} 房租與電費通知】`,
+    `${b.tenantName} 您好（${b.building} ${b.roomNo}）：`,
+    `• 本期租金：$${b.rent.toLocaleString()}`,
+    `• 電錶度數：${b.prevMeter} → ${b.currMeter}（用電 ${b.usedKwh} 度 × $${b.elecRate} = $${b.elecFee.toLocaleString()}）`
+  ];
+  if (b.otherFee) lines.push(`• 其他費用：$${b.otherFee.toLocaleString()}（${b.otherNote || '其他'}）`);
+  lines.push(`• 本期應繳總額：$${b.total.toLocaleString()}`);
+  lines.push(`• 繳費期限：${b.dueDate || '—'}`);
+  if (BANK_INFO && b.payMethod !== '薪資代扣') lines.push(`• 匯款帳號：${BANK_INFO}`);
+  lines.push(`\n匯款完成後請直接回覆後五碼，感謝配合！`);
+  copyText(lines.join('\n'));
+}
+
+async function markPaid(rowIndex, sendReceipt) {
+  const res = await apiPost('admin_mark_paid', { rowIndex, sendReceipt });
+  if (res.success) {
+    showToast('✅ 已標記為「已繳清」');
+    if (res.lockReminder) alert('🔓 ' + res.lockReminder);
+    loadBills();
+    loadDashboard();
+  } else showToast(res.error || '失敗', true);
+}
+
+function exportBillsCsv() {
+  if (!BILLS.length) return showToast('本月無帳單可匯出', true);
+  const header = ['月份', '棟別', '房號', '住戶', '繳費方式', '租金', '上期度數', '本期度數', '用電度數', '電費', '其他費用', '應繳總額', '期限', '狀態', '後五碼', '入帳時間'];
+  const rows = BILLS.map(b => [b.month, b.building, b.roomNo, b.tenantName, b.payMethod, b.rent, b.prevMeter, b.currMeter, b.usedKwh, b.elecFee, b.otherFee, b.total, b.dueDate, b.status, b.last5, b.paidAt]);
+  const csv = '\uFEFF' + [header, ...rows].map(r => r.map(v => '"' + String(v ?? '').replace(/"/g, '""') + '"').join(',')).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+  a.download = '宿舍帳務_' + (document.getElementById('bill-month').value || curMonthIso()) + '.csv';
+  a.click();
+}
+
+// ---- 4. 報修管理 ----
+async function loadRepairs() {
+  const res = await apiGet('admin_list_repairs');
+  if (!res.success) return;
+  REPAIRS = res.repairs || [];
+  document.getElementById('repairs-body').innerHTML = REPAIRS.length ? REPAIRS.map(rp => `
+    <tr>
+      <td>${rp.createdAt}</td>
+      <td><strong>${rp.building} ${rp.roomNo}</strong></td>
+      <td>${rp.tenantName}</td>
+      <td>${rp.category}</td>
+      <td class="left">${rp.desc}</td>
+      <td><span class="badge ${rp.status==='已完成'?'b-ok':(rp.status==='處理中'?'b-info':'b-warn')}">${rp.status}</span></td>
+      <td>${rp.handleNote || '—'}</td>
+      <td><button class="btn btn-sm btn-outline" onclick="openRepairModal(${rp.rowIndex})">更新</button></td>
+    </tr>
+  `).join('') : '<tr><td colspan="8" style="color:var(--muted);">目前無報修紀錄</td></tr>';
+}
+
+function openRepairModal(rowIndex) {
+  const rp = REPAIRS.find(x => x.rowIndex === rowIndex);
+  if (!rp) return;
+  openModal(`
+    <h3 style="margin-top:0;">🔧 更新報修：${rp.building} ${rp.roomNo}（${rp.category}）</h3>
+    <p style="font-size:13.5px;background:#faf6ef;padding:10px;border-radius:8px;">${rp.desc}</p>
+    <div class="form-grid">
+      <label>處理狀態
+        <select id="rp-st">
+          <option ${rp.status==='待處理'?'selected':''}>待處理</option>
+          <option ${rp.status==='處理中'?'selected':''}>處理中</option>
+          <option ${rp.status==='已完成'?'selected':''}>已完成</option>
+        </select>
+      </label>
+      <label style="grid-column:1 / -1;">處理備註<input id="rp-note" value="${rp.handleNote||''}" placeholder="例：已請水電師傅週三上午處理"></label>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;">
+      <button class="btn btn-outline" onclick="closeModal()">取消</button>
+      <button class="btn" onclick="saveRepair(${rowIndex})">儲存更新</button>
+    </div>
+  `);
+}
+async function saveRepair(rowIndex) {
+  const res = await apiPost('admin_update_repair', {
+    rowIndex, status: document.getElementById('rp-st').value, handleNote: document.getElementById('rp-note').value.trim()
+  });
+  if (res.success) { showToast('✅ 報修狀態已更新'); closeModal(); loadRepairs(); }
+}
+
+if (TOKEN) enterApp();
+</script>
+</body>
+</html>

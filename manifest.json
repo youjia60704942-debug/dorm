@@ -1,0 +1,8 @@
+{
+  "name": "優佳宿舍與租屋管理系統",
+  "short_name": "宿舍管理",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#faf6ef",
+  "theme_color": "#3d2817"
+}
