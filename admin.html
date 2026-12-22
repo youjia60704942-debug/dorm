@@ -55,8 +55,14 @@
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 680px; }
     th, td { padding: 10px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; text-align: center; }
-    th { background: #faf6ef; color: var(--navy); font-weight: 700; white-space: nowrap; border-bottom: 2px solid var(--border); }
+    th { background: #f5ede0; color: var(--navy); font-weight: 800; white-space: nowrap; border-bottom: 2px solid #d8c6ae; }
+    tbody tr:nth-child(even) { background: #fcfaf6; }
+    tbody tr:hover { background: #f4eadb; transition: background .12s; }
     td.left, th.left { text-align: left; }
+    .nowrap { white-space: nowrap; }
+    .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .room-tag { font-size: 1.08em; font-weight: 900; color: var(--navy); }
+    .sub-txt { font-size: 12px; color: var(--muted); margin-top: 2px; }
     .act-btns { display: inline-flex; gap: 5px; justify-content: center; align-items: center; white-space: nowrap; }
     .badge { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
     .b-ok { background: #dcfce7; color: #166534; }
@@ -102,7 +108,7 @@
       .topbar { padding: 14px 24px; }
       .topbar .brand { font-size: 20px; }
       .top-btn { padding: 8px 14px; font-size: 14.5px; }
-      .wrap { max-width: 1380px; margin: 22px auto; padding: 0 22px; }
+      .wrap { max-width: 1520px; margin: 22px auto; padding: 0 22px; }
       .card { padding: 24px; margin-bottom: 18px; }
       .card h2 { font-size: 20px; margin-bottom: 16px; }
       .alert-box { padding: 18px 20px; }
@@ -114,9 +120,10 @@
       input, select, textarea { padding: 10px 14px; font-size: 16px; }
       .btn { padding: 10px 18px; font-size: 15.5px; }
       .btn-sm { padding: 7px 12px; font-size: 14px; }
-      table { font-size: 16px; min-width: 820px; }
+      table { font-size: 15.5px; min-width: 960px; }
       th, td { padding: 13px 10px; }
-      td div[style*="font-size:11px"], td div[style*="font-size: 11px"] { font-size: 13.5px !important; margin-top: 3px; }
+      td div[style*="font-size:11px"], td div[style*="font-size: 11px"], .sub-txt { font-size: 13px !important; margin-top: 3px; }
+      .room-tag { font-size: 17px; }
       .badge { padding: 4px 11px; font-size: 13.5px; }
       .form-grid { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
       .form-grid label { font-size: 14.5px; gap: 6px; }
@@ -580,6 +587,22 @@ async function loadRooms() {
   renderRooms();
 }
 
+function compareRoom(a, b) {
+  const bCmp = (a.building || '').localeCompare(b.building || '', 'zh-Hant', { numeric: true });
+  if (bCmp !== 0) return bCmp;
+  const ra = String(a.roomNo || '').trim();
+  const rb = String(b.roomNo || '').trim();
+  const ma = ra.match(/^(\d+)(.*)$/);
+  const mb = rb.match(/^(\d+)(.*)$/);
+  if (ma && mb) {
+    const na = parseInt(ma[1], 10);
+    const nb = parseInt(mb[1], 10);
+    if (na !== nb) return na - nb;
+    return ma[2].localeCompare(mb[2], 'zh-Hant', { numeric: true, sensitivity: 'base' });
+  }
+  return ra.localeCompare(rb, 'zh-Hant', { numeric: true, sensitivity: 'base' });
+}
+
 function renderRooms() {
   const bldg = document.getElementById('rm-filter-bldg').value;
   const typ = document.getElementById('rm-filter-type').value;
@@ -588,23 +611,26 @@ function renderRooms() {
     (!bldg || r.building === bldg) &&
     (!typ || r.roomType === typ) &&
     (!q || r.roomNo.toLowerCase().includes(q) || r.tenantName.toLowerCase().includes(q) || r.building.toLowerCase().includes(q))
-  );
+  ).sort(compareRoom);
 
   document.getElementById('rooms-body').innerHTML = list.length ? list.map(r => `
     <tr>
-      <td class="left"><strong>${r.building} ${r.roomNo}</strong></td>
-      <td><span class="badge ${r.roomType==='員工宿舍'?'b-info':'b-gray'}">${r.roomType}</span></td>
-      <td><span class="badge ${r.status==='已入住'?'b-ok':(r.status==='空房'?'b-gray':'b-warn')}">${r.status}</span></td>
-      <td><strong>${r.tenantName || '—'}</strong><div style="font-size:11px;color:var(--muted);">${r.phone || ''}</div></td>
-      <td>$${r.rent.toLocaleString()} <div style="font-size:11px;color:var(--muted);">押 $${r.deposit.toLocaleString()}</div></td>
-      <td>${r.payMethod}<div style="font-size:11px;color:var(--muted);">每月 ${r.dueDay} 號</div></td>
-      <td>${r.lastMeter} 度<div style="font-size:11px;color:var(--muted);">$${r.elecRate}/度</div></td>
-      <td>${r.leaseEnd || '—'}</td>
-      <td>
-        <div><strong>${r.lockCode || '未登記'}</strong></div>
-        <span class="badge ${r.lockStatus==='已停權'?'b-err':'b-ok'}">${r.lockStatus}</span>
+      <td class="left nowrap">
+        <div class="room-tag">${r.roomNo}</div>
+        <div class="sub-txt">${r.building}</div>
       </td>
-      <td>${r.lineId ? '<span class="badge b-ok">已綁定</span>' : '<span class="badge b-warn">未綁定</span>'}</td>
+      <td class="nowrap"><span class="badge ${r.roomType==='員工宿舍'?'b-info':'b-gray'}">${r.roomType}</span></td>
+      <td class="nowrap"><span class="badge ${r.status==='已入住'?'b-ok':(r.status==='空房'?'b-gray':'b-warn')}">${r.status}</span></td>
+      <td class="nowrap"><strong>${r.tenantName || '—'}</strong>${r.phone ? `<div class="sub-txt num">${r.phone}</div>` : ''}</td>
+      <td class="num"><strong>$${r.rent.toLocaleString()}</strong><div class="sub-txt">押 $${r.deposit.toLocaleString()}</div></td>
+      <td class="nowrap">${r.payMethod}<div class="sub-txt">每月 ${r.dueDay} 號</div></td>
+      <td class="num">${r.lastMeter} 度<div class="sub-txt">$${r.elecRate}/度</div></td>
+      <td class="num">${r.leaseEnd || '—'}</td>
+      <td class="nowrap">
+        <div><strong>${r.lockCode || '未登記'}</strong></div>
+        <span class="badge ${r.lockStatus==='已停權'?'b-err':(r.lockStatus==='未設定'?'b-gray':'b-ok')}">${r.lockStatus}</span>
+      </td>
+      <td class="nowrap">${r.lineId ? '<span class="badge b-ok">已綁定</span>' : '<span class="badge b-warn">未綁定</span>'}</td>
       <td>
         <div class="act-btns">
           <button class="btn btn-sm btn-outline" onclick="openRoomModal(${r.rowIndex})">編輯</button>
@@ -859,7 +885,7 @@ function renderBills() {
   const list = BILLS.filter(b =>
     (!st || b.status === st) &&
     (!q || b.building.toLowerCase().includes(q) || b.roomNo.toLowerCase().includes(q) || b.tenantName.toLowerCase().includes(q))
-  );
+  ).sort(compareRoom);
 
   const stBadge = s => {
     if (s === '已繳清' || s === '薪資代扣') return `<span class="badge b-ok">${s}</span>`;
@@ -869,15 +895,18 @@ function renderBills() {
 
   document.getElementById('bills-body').innerHTML = list.length ? list.map(b => `
     <tr>
-      <td class="left"><strong>${b.building} ${b.roomNo}</strong></td>
-      <td>${b.tenantName}</td>
-      <td>$${b.rent.toLocaleString()}</td>
-      <td>${b.prevMeter} → ${b.currMeter} <div style="font-size:11px;color:var(--muted);">用 ${b.usedKwh} 度 × $${b.elecRate}</div></td>
-      <td>$${b.elecFee.toLocaleString()}</td>
-      <td>$${b.otherFee.toLocaleString()}<div style="font-size:11px;color:var(--muted);">${b.otherNote||''}</div></td>
-      <td style="font-weight:900;color:var(--navy);">$${b.total.toLocaleString()}</td>
-      <td>${b.dueDate || '—'}</td>
-      <td>${stBadge(b.status)}${b.last5 ? `<div style="font-size:11px;color:var(--blue);margin-top:2px;">後五碼 ${b.last5}</div>` : ''}</td>
+      <td class="left nowrap">
+        <div class="room-tag">${b.roomNo}</div>
+        <div class="sub-txt">${b.building}</div>
+      </td>
+      <td class="nowrap"><strong>${b.tenantName}</strong></td>
+      <td class="num">$${b.rent.toLocaleString()}</td>
+      <td class="num">${b.prevMeter} → ${b.currMeter} <div class="sub-txt">用 ${b.usedKwh} 度 × $${b.elecRate}</div></td>
+      <td class="num">$${b.elecFee.toLocaleString()}</td>
+      <td class="num">$${b.otherFee.toLocaleString()}<div class="sub-txt">${b.otherNote||''}</div></td>
+      <td class="num" style="font-weight:900;color:var(--navy);">$${b.total.toLocaleString()}</td>
+      <td class="num">${b.dueDate || '—'}</td>
+      <td class="nowrap">${stBadge(b.status)}${b.last5 ? `<div class="sub-txt" style="color:var(--blue);">後五碼 ${b.last5}</div>` : ''}</td>
       <td>
         <div class="act-btns">
           <button class="btn btn-sm btn-outline" onclick="openBillModal(${b.rowIndex})">📝 抄錶</button>

@@ -668,8 +668,20 @@ function renderRoomOptions() {
     sel.innerHTML = `<option value="">${t('noRoomsAvail')}</option>`;
     return;
   }
+  const sorted = [...ROOM_OPTIONS].sort((a, b) => {
+    const bc = (a.building || '').localeCompare(b.building || '', 'zh-Hant', { numeric: true });
+    if (bc !== 0) return bc;
+    const ma = String(a.roomNo || '').trim().match(/^(\d+)(.*)$/);
+    const mb = String(b.roomNo || '').trim().match(/^(\d+)(.*)$/);
+    if (ma && mb) {
+      const d = parseInt(ma[1], 10) - parseInt(mb[1], 10);
+      if (d !== 0) return d;
+      return ma[2].localeCompare(mb[2], 'zh-Hant', { numeric: true, sensitivity: 'base' });
+    }
+    return String(a.roomNo || '').localeCompare(String(b.roomNo || ''), 'zh-Hant', { numeric: true, sensitivity: 'base' });
+  });
   sel.innerHTML = `<option value="">${t('optPickRoom')}</option>` +
-    ROOM_OPTIONS.map(r => `<option value="${r.roomId}">${r.building} - ${r.roomNo}</option>`).join('');
+    sorted.map(r => `<option value="${r.roomId}">${r.building} - ${r.roomNo}</option>`).join('');
   if (prev) sel.value = prev;
 }
 
