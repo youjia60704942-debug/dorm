@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>住戶專區｜帳單查詢與線上報修</title>
+  <title>住戶專區｜Khu vực cư dân</title>
   <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
   <script src="./config.js"></script>
   <style>
@@ -12,9 +12,12 @@
       --border: #e6dac8; --text: #2b1d12; --muted: #7a6552; --green: #166534; --red: #b91c1c;
     }
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: "Microsoft JhengHei", "Noto Sans TC", sans-serif; background: var(--bg); color: var(--text); padding-bottom: 72px; }
-    .topbar { background: var(--navy); color: #fffaf0; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; }
-    .topbar strong { font-size: 16px; }
+    body { margin: 0; font-family: "Microsoft JhengHei", "Segoe UI", "Noto Sans TC", sans-serif; background: var(--bg); color: var(--text); padding-bottom: 72px; }
+    .topbar { background: var(--navy); color: #fffaf0; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .topbar strong { font-size: 15.5px; white-space: nowrap; }
+    .top-right { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .room-chip { font-size: 11.5px; background: rgba(255,255,255,0.16); padding: 4px 9px; border-radius: 999px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px; }
+    .lang-btn { border: 1px solid rgba(255,255,255,0.38); background: rgba(255,255,255,0.14); color: #fffaf0; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 800; cursor: pointer; white-space: nowrap; }
     .wrap { max-width: 560px; margin: 14px auto; padding: 0 12px; }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 12px; box-shadow: 0 4px 14px rgba(61,40,23,0.05); }
     .card h3 { margin: 0 0 10px; font-size: 16px; color: var(--navy); }
@@ -31,20 +34,23 @@
     .b-warn { background: #fef3c7; color: #92400e; }
     .b-err { background: #fee2e2; color: #991b1b; }
     .b-info { background: #dbeafe; color: #1e40af; }
-    .tabs { position: fixed; bottom: 0; left: 0; right: 0; height: 62px; background: #fff; border-top: 1px solid var(--border); display: grid; grid-template-columns: 1fr 1fr 1fr; }
-    .tab-btn { border: none; background: none; font-size: 12.5px; font-weight: 700; color: var(--muted); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; }
+    .tabs { position: fixed; bottom: 0; left: 0; right: 0; height: 64px; background: #fff; border-top: 1px solid var(--border); display: grid; grid-template-columns: 1fr 1fr 1fr; }
+    .tab-btn { border: none; background: none; font-size: 12px; font-weight: 700; color: var(--muted); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; }
     .tab-btn.active { color: var(--primary); }
     .photo-box { margin-top: 8px; border: 1.5px dashed var(--border); border-radius: 12px; padding: 14px; text-align: center; background: #faf6ef; }
     .photo-preview { width: 100%; max-height: 260px; object-fit: contain; border-radius: 10px; margin-top: 10px; display: none; border: 1px solid var(--border); background: #fff; }
-    .toast { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); background: var(--navy); color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 13.5px; font-weight: 700; z-index: 100; display: none; }
+    .toast { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); background: var(--navy); color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 13.5px; font-weight: 700; z-index: 100; display: none; max-width: 90vw; text-align: center; }
     .toast.err { background: var(--red); }
   </style>
 </head>
 <body>
 
 <div class="topbar">
-  <strong>🏠 住戶服務專區</strong>
-  <span id="room-chip" style="font-size:12px;background:rgba(255,255,255,0.16);padding:4px 10px;border-radius:999px;">載入中…</span>
+  <strong id="ui-app-title">🏠 住戶服務專區</strong>
+  <div class="top-right">
+    <span id="room-chip" class="room-chip">載入中…</span>
+    <button type="button" id="lang-toggle" class="lang-btn" onclick="toggleLang()">Tiếng Việt</button>
+  </div>
 </div>
 
 <div id="toast" class="toast"></div>
@@ -57,22 +63,22 @@
 
   <!-- 尚未綁定畫面 -->
   <div id="bind-view" class="card" style="display:none;">
-    <h3>🔑 首次使用・綁定您的房間</h3>
-    <p style="font-size:13.5px;color:var(--muted);line-height:1.6;">請輸入租約上登記的真實姓名與手機號碼，綁定後即可隨時查房租電費、回報匯款後五碼與線上報修。</p>
-    <label>姓名<input id="bind-name" placeholder="請輸入真實姓名"></label>
-    <label>手機號碼<input id="bind-phone" type="tel" inputmode="numeric" placeholder="09XXXXXXXX"></label>
-    <button class="btn btn-green" onclick="doBind()">確認綁定房間</button>
+    <h3 id="ui-bind-title">🔑 首次使用・綁定您的房間</h3>
+    <p id="ui-bind-desc" style="font-size:13.5px;color:var(--muted);line-height:1.6;"></p>
+    <label><span id="ui-lbl-name">姓名</span><input id="bind-name"></label>
+    <label><span id="ui-lbl-phone">手機號碼</span><input id="bind-phone" type="tel" inputmode="numeric" placeholder="09XXXXXXXX"></label>
+    <button class="btn btn-green" id="ui-btn-bind" onclick="doBind()">確認綁定房間</button>
   </div>
 
   <!-- 1. 帳單頁 -->
   <div id="tab-bill" style="display:none;">
     <div id="latest-bill-card" class="card"></div>
     <div class="card">
-      <h3>🏦 匯款帳號資訊</h3>
+      <h3 id="ui-bank-title">🏦 匯款帳號資訊</h3>
       <div id="bank-box" style="font-size:14px;line-height:1.7;background:#faf6ef;padding:12px;border-radius:10px;border:1px solid var(--border);"></div>
     </div>
     <div class="card">
-      <h3>📜 歷月繳費紀錄</h3>
+      <h3 id="ui-hist-bills-title">📜 歷月繳費紀錄</h3>
       <div id="history-bills"></div>
     </div>
   </div>
@@ -80,29 +86,29 @@
   <!-- 2. 回報電錶頁 -->
   <div id="tab-meter" style="display:none;">
     <div class="card">
-      <h3>⚡ 回報本期電錶度數（含拍照存證）</h3>
+      <h3 id="ui-meter-title">⚡ 回報本期電錶度數（含拍照存證）</h3>
       <div id="meter-room-info" style="font-size:13.5px;background:#faf6ef;padding:11px 12px;border-radius:10px;border:1px solid var(--border);line-height:1.7;margin-bottom:8px;"></div>
-      <label>回報月份
+      <label><span id="ui-lbl-mt-month">回報月份</span>
         <input id="mt-month" type="month">
       </label>
-      <label>本期電錶度數（請照電錶數字填寫）
-        <input id="mt-curr" type="number" step="0.1" inputmode="decimal" placeholder="例：1580.5" oninput="calcMeterPreview()">
+      <label><span id="ui-lbl-mt-curr">本期電錶度數（請照電錶數字填寫）</span>
+        <input id="mt-curr" type="number" step="0.1" inputmode="decimal" oninput="calcMeterPreview()">
       </label>
       <div id="mt-preview" style="margin-top:8px;padding:10px 12px;background:#fefce8;border:1px solid #fde68a;border-radius:10px;font-size:13.5px;display:none;"></div>
-      <label>📷 拍攝或上傳電錶照片（必傳存證）</label>
+      <label id="ui-lbl-mt-photo">📷 拍攝或上傳電錶照片（必傳存證）</label>
       <div class="photo-box">
         <input id="mt-photo" type="file" accept="image/*" capture="environment" style="display:none;" onchange="handleMeterPhoto(this)">
-        <button type="button" class="btn btn-outline" style="margin-top:0;" onclick="document.getElementById('mt-photo').click()">📷 拍照或選擇電錶照片</button>
-        <div id="mt-photo-status" style="font-size:12px;color:var(--muted);margin-top:6px;">請拍攝清楚可見「完整度數」的電錶畫面</div>
-        <img id="mt-photo-preview" class="photo-preview" alt="電錶照片預覽">
+        <button type="button" id="ui-btn-mt-photo" class="btn btn-outline" style="margin-top:0;" onclick="document.getElementById('mt-photo').click()">📷 拍照或選擇電錶照片</button>
+        <div id="mt-photo-status" style="font-size:12px;color:var(--muted);margin-top:6px;"></div>
+        <img id="mt-photo-preview" class="photo-preview" alt="Meter photo">
       </div>
-      <label>備註（選填）
-        <input id="mt-note" placeholder="例：月底提早拍照回報">
+      <label><span id="ui-lbl-mt-note">備註（選填）</span>
+        <input id="mt-note">
       </label>
       <button class="btn btn-green" id="mt-btn" onclick="submitMeter()">送出電錶回報（通知房東審核）</button>
     </div>
     <div class="card">
-      <h3>📊 我的電錶回報紀錄</h3>
+      <h3 id="ui-hist-meters-title">📊 我的電錶回報紀錄</h3>
       <div id="history-meters"></div>
     </div>
   </div>
@@ -110,39 +116,295 @@
   <!-- 3. 報修頁 -->
   <div id="tab-repair" style="display:none;">
     <div class="card">
-      <h3>🔧 線上報修申請</h3>
-      <label>報修類別
-        <select id="rp-cat">
-          <option>水電漏水</option>
-          <option>冷氣／熱水器／家電</option>
-          <option>大門電子鎖／門禁</option>
-          <option>網路／Wi-Fi</option>
-          <option>門窗／家具損壞</option>
-          <option>其他</option>
-        </select>
+      <h3 id="ui-rp-title">🔧 線上報修申請</h3>
+      <label><span id="ui-lbl-rp-cat">報修類別</span>
+        <select id="rp-cat"></select>
       </label>
-      <label>問題描述（請說明位置與狀況）
-        <textarea id="rp-desc" rows="4" placeholder="例：浴室蓮蓬頭漏水、冷氣滴水…"></textarea>
+      <label><span id="ui-lbl-rp-desc">問題描述（請說明位置與狀況）</span>
+        <textarea id="rp-desc" rows="4"></textarea>
       </label>
       <button class="btn" id="rp-btn" onclick="submitRepair()">送出報修（立即通知房東）</button>
     </div>
     <div class="card">
-      <h3>📋 我的報修進度</h3>
+      <h3 id="ui-hist-rp-title">📋 我的報修進度</h3>
       <div id="history-repairs"></div>
     </div>
   </div>
 </div>
 
 <div class="tabs" id="bottom-tabs" style="display:none;">
-  <button class="tab-btn active" id="tb-bill" onclick="switchTab('bill')"><span style="font-size:20px;">🧾</span><span>帳單與繳費</span></button>
-  <button class="tab-btn" id="tb-meter" onclick="switchTab('meter')"><span style="font-size:20px;">⚡</span><span>回報電錶</span></button>
-  <button class="tab-btn" id="tb-repair" onclick="switchTab('repair')"><span style="font-size:20px;">🔧</span><span>線上報修</span></button>
+  <button class="tab-btn active" id="tb-bill" onclick="switchTab('bill')"><span style="font-size:20px;">🧾</span><span id="ui-tab-bill">帳單與繳費</span></button>
+  <button class="tab-btn" id="tb-meter" onclick="switchTab('meter')"><span style="font-size:20px;">⚡</span><span id="ui-tab-meter">回報電錶</span></button>
+  <button class="tab-btn" id="tb-repair" onclick="switchTab('repair')"><span style="font-size:20px;">🔧</span><span id="ui-tab-repair">線上報修</span></button>
 </div>
 
 <script>
+const I18N = {
+  zh: {
+    appTitle: '🏠 住戶服務專區',
+    switchBtn: '🇻🇳 Tiếng Việt',
+    loading: '⏳ 正在連線並驗證您的 LINE 住戶身分…',
+    noLine: '⚠️ 請從宿舍官方 LINE 選單開啟此頁面（尚未偵測到 LINE 帳號）。',
+    loadFail: '❌ 載入失敗：',
+    unbound: '尚未綁定',
+    bindTitle: '🔑 首次使用・綁定您的房間',
+    bindDesc: '請輸入租約上登記的真實姓名與手機號碼，綁定後即可隨時查房租電費、拍照回報電錶與回報匯款後五碼。',
+    lblName: '姓名',
+    phName: '請輸入真實姓名',
+    lblPhone: '手機號碼',
+    btnBind: '確認綁定房間',
+    bindNeedInput: '請填寫姓名與手機號碼',
+    bindOk: '✅ 綁定成功！',
+    bindFail: '綁定失敗',
+    bankTitle: '🏦 匯款帳號資訊',
+    bankFallback: '請依房東提供之匯款資訊轉帳',
+    histBillsTitle: '📜 歷月繳費紀錄',
+    latestBillTitle: '🧾 最新帳單',
+    curBillTitle: '🧾 本期帳單',
+    noBillYet: '目前尚無帳單資料。',
+    noRecord: '尚無紀錄',
+    rent: '本期租金',
+    meterReading: '電錶度數',
+    kwhUnit: '度',
+    elecFee: '本期電費',
+    otherFee: '其他費用',
+    totalDue: '應繳總額',
+    dueDate: '繳費期限',
+    reportedLast5: '已回報後五碼',
+    reportPayPrompt: '💰 匯款完成？請填寫帳號後五碼回報房東核帳',
+    phLast5: '例：12345',
+    phPayNote: '備註（選填）',
+    btnPay: '送出匯款回報',
+    sending: '⏳ 送出中…',
+    needLast5: '請輸入匯款後五碼',
+    payOk: '✅ 已通知房東核帳！',
+    usedLabel: '用電',
+    meterTitle: '⚡ 回報本期電錶度數（含拍照存證）',
+    roomLabel: '房間：',
+    prevMeterLabel: '上期電錶度數：',
+    rateLabel: '每度電費：',
+    lblMtMonth: '回報月份',
+    lblMtCurr: '本期電錶度數（請照電錶數字填寫）',
+    phMtCurr: '例：1580.5',
+    lblMtPhoto: '📷 拍攝或上傳電錶照片（必傳存證）',
+    btnMtPhoto: '📷 拍照或選擇電錶照片',
+    photoHint: '請拍攝清楚可見「完整度數」的電錶畫面',
+    photoProcessing: '⏳ 正在壓縮與處理照片…',
+    photoReady: '✅ 照片已就緒（約 {kb} KB）',
+    lblMtNote: '備註（選填）',
+    phMtNote: '例：月底提早拍照回報',
+    btnMtSubmit: '送出電錶回報（通知房東審核）',
+    mtUploading: '⏳ 正在上傳電錶照片與度數…',
+    mtOk: '✅ 電錶回報成功，已通知房東審核！',
+    mtWarnLower: '⚠️ 本期度數（{curr}）小於上期度數（{prev}），請再次核對電錶數字。',
+    mtEstPreview: '預估用電：<strong>{used} 度</strong> × ${rate} ＝ 預估電費 <strong style="color:var(--red);">${fee}</strong>',
+    needMtMonth: '請選擇回報月份',
+    needMtCurr: '請輸入本期電錶度數',
+    errMtLower: '本期度數不可小於上期度數',
+    needMtPhoto: '請先拍攝或上傳電錶照片存證',
+    histMetersTitle: '📊 我的電錶回報紀錄',
+    noMeterRec: '尚無電錶回報紀錄',
+    estFeeShort: '預估電費',
+    viewPhoto: '📷 查看照片',
+    notePrefix: '備註：',
+    reportTime: '回報時間：',
+    rpTitle: '🔧 線上報修申請',
+    lblRpCat: '報修類別',
+    lblRpDesc: '問題描述（請說明位置與狀況）',
+    phRpDesc: '例：浴室蓮蓬頭漏水、冷氣滴水…',
+    btnRpSubmit: '送出報修（立即通知房東）',
+    needRpDesc: '請填寫問題描述',
+    rpOk: '✅ 報修已送出，房東已收到 LINE 通知！',
+    histRpTitle: '📋 我的報修進度',
+    noRpRec: '尚無報修紀錄',
+    landlordReply: '房東回覆：',
+    tabBill: '帳單與繳費',
+    tabMeter: '回報電錶',
+    tabRepair: '線上報修',
+    netErr: '網路忙碌，請稍後再試',
+    submitFail: '送出失敗',
+    cats: [
+      { v: '水電漏水', t: '水電漏水' },
+      { v: '冷氣／熱水器／家電', t: '冷氣／熱水器／家電' },
+      { v: '大門電子鎖／門禁', t: '大門電子鎖／門禁' },
+      { v: '網路／Wi-Fi', t: '網路／Wi-Fi' },
+      { v: '門窗／家具損壞', t: '門窗／家具損壞' },
+      { v: '其他', t: '其他' }
+    ],
+    statusMap: {}
+  },
+  vi: {
+    appTitle: '🏠 Khu vực cư dân',
+    switchBtn: '🇹🇼 中文',
+    loading: '⏳ Đang kết nối và xác minh tài khoản LINE…',
+    noLine: '⚠️ Vui lòng mở trang này từ menu LINE chính thức của ký túc xá.',
+    loadFail: '❌ Tải thất bại: ',
+    unbound: 'Chưa liên kết',
+    bindTitle: '🔑 Lần đầu sử dụng・Liên kết phòng',
+    bindDesc: 'Vui lòng nhập họ tên và số điện thoại đã đăng ký trên hợp đồng để xem tiền phòng, báo số điện và xác nhận chuyển khoản.',
+    lblName: 'Họ và tên (theo hợp đồng)',
+    phName: 'Nhập đúng họ tên đã đăng ký',
+    lblPhone: 'Số điện thoại',
+    btnBind: 'Xác nhận liên kết phòng',
+    bindNeedInput: 'Vui lòng nhập họ tên và số điện thoại',
+    bindOk: '✅ Liên kết phòng thành công!',
+    bindFail: 'Liên kết thất bại',
+    bankTitle: '🏦 Thông tin tài khoản chuyển khoản',
+    bankFallback: 'Vui lòng chuyển khoản theo số tài khoản chủ nhà cung cấp',
+    histBillsTitle: '📜 Lịch sử thanh toán',
+    latestBillTitle: '🧾 Hóa đơn mới nhất',
+    curBillTitle: '🧾 Hóa đơn tháng này',
+    noBillYet: 'Hiện chưa có hóa đơn nào.',
+    noRecord: 'Chưa có lịch sử',
+    rent: 'Tiền phòng',
+    meterReading: 'Số điện đồng hồ',
+    kwhUnit: 'số (kWh)',
+    elecFee: 'Tiền điện',
+    otherFee: 'Chi phí khác',
+    totalDue: 'Tổng cộng phải đóng',
+    dueDate: 'Hạn thanh toán',
+    reportedLast5: '5 số cuối đã báo',
+    reportPayPrompt: '💰 Đã chuyển khoản? Nhập 5 số cuối tài khoản để chủ nhà xác nhận',
+    phLast5: 'VD: 12345',
+    phPayNote: 'Ghi chú (không bắt buộc)',
+    btnPay: 'Gửi xác nhận chuyển khoản',
+    sending: '⏳ Đang gửi…',
+    needLast5: 'Vui lòng nhập 5 số cuối tài khoản chuyển khoản',
+    payOk: '✅ Đã thông báo cho chủ nhà kiểm tra!',
+    usedLabel: 'Dùng',
+    meterTitle: '⚡ Báo số điện tháng này (Kèm ảnh chụp)',
+    roomLabel: 'Phòng: ',
+    prevMeterLabel: 'Số điện kỳ trước: ',
+    rateLabel: 'Đơn giá điện: ',
+    lblMtMonth: 'Tháng báo cáo',
+    lblMtCurr: 'Số điện hiện tại (ghi đúng số trên đồng hồ)',
+    phMtCurr: 'VD: 1580.5',
+    lblMtPhoto: '📷 Chụp hoặc chọn ảnh đồng hồ điện (Bắt buộc)',
+    btnMtPhoto: '📷 Chụp / Chọn ảnh đồng hồ điện',
+    photoHint: 'Chụp rõ toàn bộ dãy số trên đồng hồ điện',
+    photoProcessing: '⏳ Đang xử lý ảnh…',
+    photoReady: '✅ Ảnh đã sẵn sàng (~{kb} KB)',
+    lblMtNote: 'Ghi chú (không bắt buộc)',
+    phMtNote: 'VD: Chụp sớm cuối tháng',
+    btnMtSubmit: 'Gửi báo số điện (Chờ chủ nhà duyệt)',
+    mtUploading: '⏳ Đang tải ảnh và số điện lên…',
+    mtOk: '✅ Đã gửi báo số điện, chủ nhà đã nhận thông báo!',
+    mtWarnLower: '⚠️ Số điện mới ({curr}) nhỏ hơn số kỳ trước ({prev}), vui lòng kiểm tra lại.',
+    mtEstPreview: 'Ước tính dùng: <strong>{used} số</strong> × ${rate} ＝ Tiền điện dự kiến <strong style="color:var(--red);">${fee}</strong>',
+    needMtMonth: 'Vui lòng chọn tháng',
+    needMtCurr: 'Vui lòng nhập số điện hiện tại',
+    errMtLower: 'Số điện mới không thể nhỏ hơn số kỳ trước',
+    needMtPhoto: 'Vui lòng chụp hoặc chọn ảnh đồng hồ điện',
+    histMetersTitle: '📊 Lịch sử báo số điện của tôi',
+    noMeterRec: 'Chưa có lịch sử báo số điện',
+    estFeeShort: 'Tiền điện dự kiến',
+    viewPhoto: '📷 Xem ảnh',
+    notePrefix: 'Ghi chú: ',
+    reportTime: 'Thời gian gửi: ',
+    rpTitle: '🔧 Đăng ký sửa chữa trực tuyến',
+    lblRpCat: 'Loại sự cố',
+    lblRpDesc: 'Mô tả vấn đề (ghi rõ vị trí và tình trạng)',
+    phRpDesc: 'VD: Vòi sen bị rỉ nước, máy lạnh chảy nước…',
+    btnRpSubmit: 'Gửi yêu cầu sửa chữa',
+    needRpDesc: 'Vui lòng mô tả sự cố',
+    rpOk: '✅ Đã gửi yêu cầu sửa chữa tới chủ nhà!',
+    histRpTitle: '📋 Tiến độ sửa chữa của tôi',
+    noRpRec: 'Chưa có lịch sử sửa chữa',
+    landlordReply: 'Chủ nhà phản hồi: ',
+    tabBill: 'Hóa đơn',
+    tabMeter: 'Báo số điện',
+    tabRepair: 'Sửa chữa',
+    netErr: 'Mạng bận, vui lòng thử lại sau',
+    submitFail: 'Gửi thất bại',
+    cats: [
+      { v: '水電漏水', t: 'Điện nước / Rò rỉ nước' },
+      { v: '冷氣／熱水器／家電', t: 'Máy lạnh / Máy nước nóng / Điện gia dụng' },
+      { v: '大門電子鎖／門禁', t: 'Khóa điện tử / Cửa ra vào' },
+      { v: '網路／Wi-Fi', t: 'Mạng / Wi-Fi' },
+      { v: '門窗／家具損壞', t: 'Cửa / Đồ nội thất hư hỏng' },
+      { v: '其他', t: 'Khác' }
+    ],
+    statusMap: {
+      '未繳': 'Chưa đóng',
+      '待核帳': 'Chờ xác nhận',
+      '已繳清': 'Đã đóng',
+      '薪資代扣': 'Trừ lương',
+      '待審核': 'Chờ duyệt',
+      '已套用': 'Đã duyệt',
+      '已退回': 'Cần báo lại',
+      '待處理': 'Chờ xử lý',
+      '處理中': 'Đang xử lý',
+      '已完成': 'Hoàn thành'
+    }
+  }
+};
+
+function detectInitialLang() {
+  const q = new URLSearchParams(location.search).get('lang');
+  if (q === 'vi' || q === 'zh') return q;
+  const saved = localStorage.getItem('yj_dorm_lang');
+  if (saved === 'vi' || saved === 'zh') return saved;
+  const nav = (navigator.language || '').toLowerCase();
+  return nav.startsWith('vi') ? 'vi' : 'zh';
+}
+
+let LANG = detectInitialLang();
 let USER_ID = new URLSearchParams(location.search).get('uid') || '';
 let DATA = null;
 let METER_PHOTO_B64 = '';
+
+function t(key) { return (I18N[LANG] && I18N[LANG][key]) || I18N.zh[key] || key; }
+function trStatus(s) { return (LANG === 'vi' && I18N.vi.statusMap[s]) ? I18N.vi.statusMap[s] : s; }
+function trCat(c) {
+  if (LANG !== 'vi') return c;
+  const hit = I18N.vi.cats.find(x => x.v === c);
+  return hit ? hit.t : c;
+}
+
+function toggleLang() {
+  LANG = LANG === 'zh' ? 'vi' : 'zh';
+  localStorage.setItem('yj_dorm_lang', LANG);
+  applyStaticI18n();
+  if (DATA) renderAll();
+}
+
+function applyStaticI18n() {
+  document.getElementById('ui-app-title').textContent = t('appTitle');
+  document.getElementById('lang-toggle').textContent = t('switchBtn');
+  document.getElementById('ui-bind-title').textContent = t('bindTitle');
+  document.getElementById('ui-bind-desc').textContent = t('bindDesc');
+  document.getElementById('ui-lbl-name').textContent = t('lblName');
+  document.getElementById('bind-name').placeholder = t('phName');
+  document.getElementById('ui-lbl-phone').textContent = t('lblPhone');
+  document.getElementById('ui-btn-bind').textContent = t('btnBind');
+  document.getElementById('ui-bank-title').textContent = t('bankTitle');
+  document.getElementById('ui-hist-bills-title').textContent = t('histBillsTitle');
+  document.getElementById('ui-meter-title').textContent = t('meterTitle');
+  document.getElementById('ui-lbl-mt-month').textContent = t('lblMtMonth');
+  document.getElementById('ui-lbl-mt-curr').textContent = t('lblMtCurr');
+  document.getElementById('mt-curr').placeholder = t('phMtCurr');
+  document.getElementById('ui-lbl-mt-photo').textContent = t('lblMtPhoto');
+  document.getElementById('ui-btn-mt-photo').textContent = t('btnMtPhoto');
+  if (!METER_PHOTO_B64) document.getElementById('mt-photo-status').textContent = t('photoHint');
+  document.getElementById('ui-lbl-mt-note').textContent = t('lblMtNote');
+  document.getElementById('mt-note').placeholder = t('phMtNote');
+  document.getElementById('mt-btn').textContent = t('btnMtSubmit');
+  document.getElementById('ui-hist-meters-title').textContent = t('histMetersTitle');
+  document.getElementById('ui-rp-title').textContent = t('rpTitle');
+  document.getElementById('ui-lbl-rp-cat').textContent = t('lblRpCat');
+  document.getElementById('ui-lbl-rp-desc').textContent = t('lblRpDesc');
+  document.getElementById('rp-desc').placeholder = t('phRpDesc');
+  document.getElementById('rp-btn').textContent = t('btnRpSubmit');
+  document.getElementById('ui-hist-rp-title').textContent = t('histRpTitle');
+  document.getElementById('ui-tab-bill').textContent = t('tabBill');
+  document.getElementById('ui-tab-meter').textContent = t('tabMeter');
+  document.getElementById('ui-tab-repair').textContent = t('tabRepair');
+
+  const sel = document.getElementById('rp-cat');
+  const prevVal = sel.value;
+  sel.innerHTML = I18N[LANG].cats.map(c => `<option value="${c.v}">${c.t}</option>`).join('');
+  if (prevVal) sel.value = prevVal;
+}
 
 function showToast(msg, isErr) {
   const el = document.getElementById('toast');
@@ -150,10 +412,12 @@ function showToast(msg, isErr) {
   el.className = 'toast' + (isErr ? ' err' : '');
   el.style.display = 'block';
   clearTimeout(window._t);
-  window._t = setTimeout(() => el.style.display = 'none', 3200);
+  window._t = setTimeout(() => el.style.display = 'none', 3400);
 }
 
 async function init() {
+  applyStaticI18n();
+  document.getElementById('loading-view').textContent = t('loading');
   try {
     const liffId = window.DORM_CONFIG.TENANT_LIFF_ID;
     if (!USER_ID && window.liff && liffId && !liffId.includes('請貼上')) {
@@ -167,7 +431,7 @@ async function init() {
   }
 
   if (!USER_ID) {
-    document.getElementById('loading-view').innerHTML = '⚠️ 請從宿舍官方 LINE 選單開啟此頁面（尚未偵測到 LINE 帳號）。';
+    document.getElementById('loading-view').textContent = t('noLine');
     return;
   }
 
@@ -175,11 +439,11 @@ async function init() {
   document.getElementById('loading-view').style.display = 'none';
   if (!res.success) {
     document.getElementById('loading-view').style.display = 'block';
-    document.getElementById('loading-view').textContent = '❌ 載入失敗：' + (res.error || '請稍後重試');
+    document.getElementById('loading-view').textContent = t('loadFail') + (res.error || '');
     return;
   }
   if (!res.bound) {
-    document.getElementById('room-chip').textContent = '尚未綁定';
+    document.getElementById('room-chip').textContent = t('unbound');
     document.getElementById('bind-view').style.display = 'block';
     return;
   }
@@ -192,76 +456,75 @@ async function init() {
   switchTab(initTab);
 }
 
-function switchTab(t) {
+function switchTab(tName) {
   ['bill', 'meter', 'repair'].forEach(k => {
-    document.getElementById('tab-' + k).style.display = t === k ? 'block' : 'none';
-    document.getElementById('tb-' + k).classList.toggle('active', t === k);
+    document.getElementById('tab-' + k).style.display = tName === k ? 'block' : 'none';
+    document.getElementById('tb-' + k).classList.toggle('active', tName === k);
   });
 }
 
 function renderAll() {
   const rm = DATA.room;
-  document.getElementById('room-chip').textContent = `${rm.building} ${rm.roomNo} · ${rm.tenantName}`;
-  document.getElementById('bank-box').textContent = DATA.bankInfo || '請依房東提供之匯款資訊轉帳';
+  document.getElementById('room-chip').textContent = `${rm.building} ${rm.roomNo}`;
+  document.getElementById('bank-box').textContent = DATA.bankInfo || t('bankFallback');
 
   const bills = DATA.bills || [];
   const latestEl = document.getElementById('latest-bill-card');
   if (!bills.length) {
-    latestEl.innerHTML = '<h3>🧾 本期帳單</h3><p style="color:var(--muted);">目前尚無帳單資料。</p>';
+    latestEl.innerHTML = `<h3>${t('curBillTitle')}</h3><p style="color:var(--muted);">${t('noBillYet')}</p>`;
   } else {
     const b = bills[0];
     const stCls = (b.status === '已繳清' || b.status === '薪資代扣') ? 'b-ok' : (b.status === '待核帳' ? 'b-info' : 'b-err');
     const canReport = b.status === '未繳' && b.payMethod !== '薪資代扣';
     latestEl.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-        <h3 style="margin:0;">🧾 最新帳單（${b.month}）</h3>
-        <span class="badge ${stCls}">${b.status}</span>
+        <h3 style="margin:0;">${t('latestBillTitle')}（${b.month}）</h3>
+        <span class="badge ${stCls}">${trStatus(b.status)}</span>
       </div>
-      <div class="kv"><span class="k">本期租金</span><span class="v">$${b.rent.toLocaleString()}</span></div>
-      <div class="kv"><span class="k">電錶度數</span><span class="v">${b.prevMeter} → ${b.currMeter}（${b.usedKwh} 度 × $${b.elecRate}）</span></div>
-      <div class="kv"><span class="k">本期電費</span><span class="v">$${b.elecFee.toLocaleString()}</span></div>
-      ${b.otherFee ? `<div class="kv"><span class="k">其他費用</span><span class="v">$${b.otherFee.toLocaleString()}（${b.otherNote||''}）</span></div>` : ''}
-      <div class="kv"><span class="k">應繳總額</span><span class="v" style="color:var(--red);font-size:18px;">$${b.total.toLocaleString()}</span></div>
-      <div class="kv"><span class="k">繳費期限</span><span class="v">${b.dueDate || '—'}</span></div>
-      ${b.last5 ? `<div class="kv"><span class="k">已回報後五碼</span><span class="v">${b.last5}</span></div>` : ''}
+      <div class="kv"><span class="k">${t('rent')}</span><span class="v">$${b.rent.toLocaleString()}</span></div>
+      <div class="kv"><span class="k">${t('meterReading')}</span><span class="v">${b.prevMeter} → ${b.currMeter}（${b.usedKwh} ${t('kwhUnit')} × $${b.elecRate}）</span></div>
+      <div class="kv"><span class="k">${t('elecFee')}</span><span class="v">$${b.elecFee.toLocaleString()}</span></div>
+      ${b.otherFee ? `<div class="kv"><span class="k">${t('otherFee')}</span><span class="v">$${b.otherFee.toLocaleString()}（${b.otherNote||''}）</span></div>` : ''}
+      <div class="kv"><span class="k">${t('totalDue')}</span><span class="v" style="color:var(--red);font-size:18px;">$${b.total.toLocaleString()}</span></div>
+      <div class="kv"><span class="k">${t('dueDate')}</span><span class="v">${b.dueDate || '—'}</span></div>
+      ${b.last5 ? `<div class="kv"><span class="k">${t('reportedLast5')}</span><span class="v">${b.last5}</span></div>` : ''}
       ${canReport ? `
         <div style="margin-top:12px;padding:12px;background:#faf6ef;border-radius:12px;border:1px solid var(--border);">
-          <label style="margin-top:0;">💰 匯款完成？請填寫帳號後五碼回報房東核帳</label>
-          <input id="pay-last5" maxlength="10" inputmode="numeric" placeholder="例：12345">
-          <input id="pay-note" placeholder="備註（選填）">
-          <button class="btn btn-green" id="pay-btn" onclick="reportPayment('${b.billId}')">送出匯款回報</button>
+          <label style="margin-top:0;">${t('reportPayPrompt')}</label>
+          <input id="pay-last5" maxlength="10" inputmode="numeric" placeholder="${t('phLast5')}">
+          <input id="pay-note" placeholder="${t('phPayNote')}">
+          <button class="btn btn-green" id="pay-btn" onclick="reportPayment('${b.billId}')">${t('btnPay')}</button>
         </div>` : ''}
     `;
   }
 
   document.getElementById('history-bills').innerHTML = bills.length ? bills.map(b => `
     <div class="kv">
-      <span class="k">${b.month}（用電 ${b.usedKwh} 度）</span>
-      <span class="v">$${b.total.toLocaleString()} <span class="badge ${(b.status==='已繳清'||b.status==='薪資代扣')?'b-ok':(b.status==='待核帳'?'b-info':'b-err')}">${b.status}</span></span>
+      <span class="k">${b.month}（${t('usedLabel')} ${b.usedKwh} ${t('kwhUnit')}）</span>
+      <span class="v">$${b.total.toLocaleString()} <span class="badge ${(b.status==='已繳清'||b.status==='薪資代扣')?'b-ok':(b.status==='待核帳'?'b-info':'b-err')}">${trStatus(b.status)}</span></span>
     </div>
-  `).join('') : '<div style="color:var(--muted);font-size:13px;">尚無紀錄</div>';
+  `).join('') : `<div style="color:var(--muted);font-size:13px;">${t('noRecord')}</div>`;
 
   const rps = DATA.repairs || [];
   document.getElementById('history-repairs').innerHTML = rps.length ? rps.map(rp => `
     <div style="padding:10px 0;border-bottom:1px solid #f2ebe0;">
       <div style="display:flex;justify-content:space-between;align-items:center;">
-        <strong>${rp.category}</strong>
-        <span class="badge ${rp.status==='已完成'?'b-ok':(rp.status==='處理中'?'b-info':'b-warn')}">${rp.status}</span>
+        <strong>${trCat(rp.category)}</strong>
+        <span class="badge ${rp.status==='已完成'?'b-ok':(rp.status==='處理中'?'b-info':'b-warn')}">${trStatus(rp.status)}</span>
       </div>
       <div style="font-size:13.5px;margin-top:4px;">${rp.desc}</div>
-      ${rp.handleNote ? `<div style="font-size:12px;color:var(--green);margin-top:3px;">房東回覆：${rp.handleNote}</div>` : ''}
+      ${rp.handleNote ? `<div style="font-size:12px;color:var(--green);margin-top:3px;">${t('landlordReply')}${rp.handleNote}</div>` : ''}
       <div style="font-size:11px;color:var(--muted);margin-top:2px;">${rp.createdAt}</div>
     </div>
-  `).join('') : '<div style="color:var(--muted);font-size:13px;">尚無報修紀錄</div>';
+  `).join('') : `<div style="color:var(--muted);font-size:13px;">${t('noRpRec')}</div>`;
 
-  // 電錶回報資訊與紀錄
   const d = new Date();
   const ym = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
   const mtMonthEl = document.getElementById('mt-month');
   if (mtMonthEl && !mtMonthEl.value) mtMonthEl.value = ym;
   document.getElementById('meter-room-info').innerHTML =
-    `房間：<strong>${rm.building} ${rm.roomNo}</strong><br>` +
-    `上期電錶度數：<strong>${rm.lastMeter ?? 0} 度</strong>　｜　每度電費：<strong>$${rm.elecRate || 5}</strong>`;
+    `${t('roomLabel')}<strong>${rm.building} ${rm.roomNo}</strong>（${rm.tenantName}）<br>` +
+    `${t('prevMeterLabel')}<strong>${rm.lastMeter ?? 0} ${t('kwhUnit')}</strong>　｜　${t('rateLabel')}<strong>$${rm.elecRate || 5}</strong>`;
 
   const mts = DATA.meterReports || [];
   document.getElementById('history-meters').innerHTML = mts.length ? mts.map(m => {
@@ -269,17 +532,18 @@ function renderAll() {
     return `
       <div style="padding:10px 0;border-bottom:1px solid #f2ebe0;">
         <div style="display:flex;justify-content:space-between;align-items:center;">
-          <strong>${m.month} 期｜${m.prevMeter} → ${m.currMeter} 度</strong>
-          <span class="badge ${cls}">${m.status}</span>
+          <strong>${m.month}｜${m.prevMeter} → ${m.currMeter}</strong>
+          <span class="badge ${cls}">${trStatus(m.status)}</span>
         </div>
         <div style="font-size:13px;color:var(--muted);margin-top:4px;">
-          用電 ${m.usedKwh} 度（預估電費 $${m.estElecFee.toLocaleString()}）
-          ${m.photoUrl ? ` · <a href="${m.photoUrl}" target="_blank" style="color:var(--primary);font-weight:700;">📷 查看照片</a>` : ''}
+          ${t('usedLabel')} ${m.usedKwh} ${t('kwhUnit')}（${t('estFeeShort')} $${m.estElecFee.toLocaleString()}）
+          ${m.photoUrl ? ` · <a href="${m.photoUrl}" target="_blank" style="color:var(--primary);font-weight:700;">${t('viewPhoto')}</a>` : ''}
         </div>
-        ${m.note ? `<div style="font-size:12px;color:${m.status==='已退回'?'var(--red)':'var(--green)'};margin-top:3px;">備註：${m.note}</div>` : ''}
-        <div style="font-size:11px;color:var(--muted);margin-top:2px;">回報時間：${m.createdAt}</div>
+        ${m.note ? `<div style="font-size:12px;color:${m.status==='已退回'?'var(--red)':'var(--green)'};margin-top:3px;">${t('notePrefix')}${m.note}</div>` : ''}
+        <div style="font-size:11px;color:var(--muted);margin-top:2px;">${t('reportTime')}${m.createdAt}</div>
       </div>`;
-  }).join('') : '<div style="color:var(--muted);font-size:13px;">尚無電錶回報紀錄</div>';
+  }).join('') : `<div style="color:var(--muted);font-size:13px;">${t('noMeterRec')}</div>`;
+  calcMeterPreview();
 }
 
 function calcMeterPreview() {
@@ -294,21 +558,24 @@ function calcMeterPreview() {
   if (isNaN(curr) || curr < prev) {
     box.style.background = '#fee2e2';
     box.style.borderColor = '#fca5a5';
-    box.innerHTML = `⚠️ 本期度數（${val}）小於上期度數（${prev}），請再次核對電錶數字。`;
+    box.innerHTML = t('mtWarnLower').replace('{curr}', val).replace('{prev}', prev);
     return;
   }
   const used = Number((curr - prev).toFixed(1));
   const fee = Math.round(used * rate);
   box.style.background = '#fefce8';
   box.style.borderColor = '#fde68a';
-  box.innerHTML = `預估用電：<strong>${used} 度</strong> × $${rate} ＝ 預估電費 <strong style="color:var(--red);">$${fee.toLocaleString()}</strong>`;
+  box.innerHTML = t('mtEstPreview')
+    .replace('{used}', used)
+    .replace('{rate}', rate)
+    .replace('{fee}', fee.toLocaleString());
 }
 
 function handleMeterPhoto(input) {
   const file = input.files && input.files[0];
   if (!file) return;
   const statusEl = document.getElementById('mt-photo-status');
-  statusEl.textContent = '⏳ 正在壓縮與處理照片…';
+  statusEl.textContent = t('photoProcessing');
   const reader = new FileReader();
   reader.onload = function (ev) {
     const img = new Image();
@@ -327,7 +594,7 @@ function handleMeterPhoto(input) {
       preview.src = METER_PHOTO_B64;
       preview.style.display = 'block';
       const kb = Math.round((METER_PHOTO_B64.length * 3 / 4) / 1024);
-      statusEl.textContent = `✅ 照片已就緒（約 ${kb} KB）`;
+      statusEl.textContent = t('photoReady').replace('{kb}', kb);
     };
     img.src = ev.target.result;
   };
@@ -338,15 +605,15 @@ async function submitMeter() {
   const month = document.getElementById('mt-month').value;
   const currMeter = document.getElementById('mt-curr').value.trim();
   const note = document.getElementById('mt-note').value.trim();
-  if (!month) return showToast('請選擇回報月份', true);
-  if (currMeter === '') return showToast('請輸入本期電錶度數', true);
+  if (!month) return showToast(t('needMtMonth'), true);
+  if (currMeter === '') return showToast(t('needMtCurr'), true);
   if (DATA && DATA.room && Number(currMeter) < (Number(DATA.room.lastMeter) || 0)) {
-    return showToast('本期度數不可小於上期度數', true);
+    return showToast(t('errMtLower'), true);
   }
-  if (!METER_PHOTO_B64) return showToast('請先拍攝或上傳電錶照片存證', true);
+  if (!METER_PHOTO_B64) return showToast(t('needMtPhoto'), true);
 
   const btn = document.getElementById('mt-btn');
-  btn.disabled = true; btn.textContent = '⏳ 正在上傳電錶照片與度數…';
+  btn.disabled = true; btn.textContent = t('mtUploading');
   try {
     const res = await window.dormPost({
       action: 'tenant_submit_meter',
@@ -357,60 +624,60 @@ async function submitMeter() {
       photoBase64: METER_PHOTO_B64
     });
     if (res.success) {
-      showToast('✅ 電錶回報成功，已通知房東審核！');
+      showToast(t('mtOk'));
       METER_PHOTO_B64 = '';
       setTimeout(() => location.reload(), 800);
     } else {
-      showToast(res.error || '送出失敗', true);
-      btn.disabled = false; btn.textContent = '送出電錶回報（通知房東審核）';
+      showToast(res.error || t('submitFail'), true);
+      btn.disabled = false; btn.textContent = t('btnMtSubmit');
     }
   } catch (e) {
-    showToast('網路忙碌，請稍後再試', true);
-    btn.disabled = false; btn.textContent = '送出電錶回報（通知房東審核）';
+    showToast(t('netErr'), true);
+    btn.disabled = false; btn.textContent = t('btnMtSubmit');
   }
 }
 
 async function doBind() {
   const name = document.getElementById('bind-name').value.trim();
   const phone = document.getElementById('bind-phone').value.trim();
-  if (!name || !phone) return showToast('請填寫姓名與手機號碼', true);
+  if (!name || !phone) return showToast(t('bindNeedInput'), true);
   const res = await window.dormPost({ action: 'tenant_bind', userId: USER_ID, name, phone });
   if (res.success) {
-    showToast('✅ 綁定成功！');
+    showToast(t('bindOk'));
     setTimeout(() => location.reload(), 600);
-  } else showToast(res.error || '綁定失敗', true);
+  } else showToast(res.error || t('bindFail'), true);
 }
 
 async function reportPayment(billId) {
   const last5 = document.getElementById('pay-last5').value.trim();
   const note = document.getElementById('pay-note').value.trim();
-  if (!last5) return showToast('請輸入匯款後五碼', true);
+  if (!last5) return showToast(t('needLast5'), true);
   const btn = document.getElementById('pay-btn');
-  btn.disabled = true; btn.textContent = '⏳ 送出中…';
+  btn.disabled = true; btn.textContent = t('sending');
   const res = await window.dormPost({ action: 'tenant_report_payment', userId: USER_ID, billId, last5, note });
   if (res.success) {
-    showToast('✅ 已通知房東核帳！');
+    showToast(t('payOk'));
     setTimeout(() => location.reload(), 700);
   } else {
-    showToast(res.error || '送出失敗', true);
-    btn.disabled = false; btn.textContent = '送出匯款回報';
+    showToast(res.error || t('submitFail'), true);
+    btn.disabled = false; btn.textContent = t('btnPay');
   }
 }
 
 async function submitRepair() {
   const category = document.getElementById('rp-cat').value;
   const desc = document.getElementById('rp-desc').value.trim();
-  if (!desc) return showToast('請填寫問題描述', true);
+  if (!desc) return showToast(t('needRpDesc'), true);
   const btn = document.getElementById('rp-btn');
-  btn.disabled = true; btn.textContent = '⏳ 送出中…';
+  btn.disabled = true; btn.textContent = t('sending');
   const res = await window.dormPost({ action: 'tenant_submit_repair', userId: USER_ID, category, desc });
   if (res.success) {
-    showToast('✅ 報修已送出，房東已收到 LINE 通知！');
+    showToast(t('rpOk'));
     document.getElementById('rp-desc').value = '';
     setTimeout(() => location.reload(), 700);
   } else {
-    showToast(res.error || '送出失敗', true);
-    btn.disabled = false; btn.textContent = '送出報修（立即通知房東）';
+    showToast(res.error || t('submitFail'), true);
+    btn.disabled = false; btn.textContent = t('btnRpSubmit');
   }
 }
 
