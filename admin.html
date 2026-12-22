@@ -451,6 +451,7 @@ async function loadDashboard() {
         <td>${o.lockStatus === '已停權' ? '<span class="badge b-err">已停權</span>' : '<span class="badge b-warn">使用中（待停權）</span>'}</td>
         <td>
           <div class="act-btns">
+            ${o.billRowIndex ? `<button class="btn btn-sm btn-amber" onclick="pushBill(${o.billRowIndex}, true, '${o.needSuspendLock ? 'final_lock' : 'overdue'}')">⚠️ 催繳房客</button>` : ''}
             ${o.lockStatus !== '已停權' && o.rowIndex
               ? `<button class="btn btn-sm btn-red" onclick="toggleLock(${o.rowIndex},'已停權')">🔐 標記已停權</button>`
               : (o.rowIndex ? `<button class="btn btn-sm btn-outline" onclick="toggleLock(${o.rowIndex},'使用中')">🔓 恢復權限</button>` : '')}
@@ -825,7 +826,9 @@ function renderBills() {
       <td>
         <div class="act-btns">
           <button class="btn btn-sm btn-outline" onclick="openBillModal(${b.rowIndex})">📝 抄錶</button>
-          <button class="btn btn-sm" onclick="pushBill(${b.rowIndex}, false)">📨 推帳單</button>
+          <button class="btn btn-sm" onclick="pushBill(${b.rowIndex}, false, 'bill')">📨 推帳單</button>
+          ${b.status === '未繳' && b.payMethod !== '薪資代扣'
+            ? `<button class="btn btn-sm btn-amber" onclick="pushBill(${b.rowIndex}, true, 'overdue')">⚠️ 催繳</button>` : ''}
           <button class="btn btn-sm btn-outline" onclick="copyBillText(${b.rowIndex})">📋 複製</button>
           ${b.status !== '已繳清' && b.status !== '薪資代扣'
             ? `<button class="btn btn-sm btn-green" onclick="markPaid(${b.rowIndex}, true)">✅ 已繳</button>` : ''}
@@ -908,10 +911,13 @@ async function saveBill(rowIndex) {
   else showToast(res.error || '失敗', true);
 }
 
-async function pushBill(rowIndex, isRemind) {
-  const res = await apiPost('admin_push_bill', { rowIndex, isRemind });
-  if (res.success) { showToast('✅ 已透過 LINE 推送帳單卡給住戶'); loadBills(); }
-  else showToast(res.error || '推播失敗', true);
+async function pushBill(rowIndex, isRemind, mode) {
+  if (isRemind && !confirm('確定要透過 LINE 推送「紅色逾期催繳警告卡」給這位住戶嗎？')) return;
+  const res = await apiPost('admin_push_bill', { rowIndex, isRemind, mode: mode || (isRemind ? 'overdue' : 'bill') });
+  if (res.success) {
+    showToast(isRemind ? '⚠️ 已透過 LINE 推送逾期催繳警告給住戶' : '✅ 已透過 LINE 推送帳單卡給住戶');
+    loadBills();
+  } else showToast(res.error || '推播失敗', true);
 }
 
 function copyBillText(rowIndex) {
