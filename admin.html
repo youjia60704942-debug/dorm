@@ -93,6 +93,47 @@
     }
     .toast.err { background: var(--red); }
     .login-box { max-width: 380px; margin: 70px auto; text-align: center; }
+    #pc-zoom-btn { display: none; }
+
+    /* 電腦版（大螢幕）護眼放大字體，完全不影響手機版排版 */
+    @media (min-width: 768px) {
+      #pc-zoom-btn { display: inline-block; }
+      body { font-size: 16px; padding-bottom: 92px; }
+      .topbar { padding: 14px 24px; }
+      .topbar .brand { font-size: 20px; }
+      .top-btn { padding: 8px 14px; font-size: 14.5px; }
+      .wrap { max-width: 1380px; margin: 22px auto; padding: 0 22px; }
+      .card { padding: 24px; margin-bottom: 18px; }
+      .card h2 { font-size: 20px; margin-bottom: 16px; }
+      .alert-box { padding: 18px 20px; }
+      .alert-box h3 { font-size: 18px; }
+      .stats { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 18px; }
+      .stat { padding: 18px 20px; }
+      .stat .v { font-size: 32px; }
+      .stat .l { font-size: 14.5px; margin-top: 6px; }
+      input, select, textarea { padding: 10px 14px; font-size: 16px; }
+      .btn { padding: 10px 18px; font-size: 15.5px; }
+      .btn-sm { padding: 7px 12px; font-size: 14px; }
+      table { font-size: 16px; min-width: 820px; }
+      th, td { padding: 13px 10px; }
+      td div[style*="font-size:11px"], td div[style*="font-size: 11px"] { font-size: 13.5px !important; margin-top: 3px; }
+      .badge { padding: 4px 11px; font-size: 13.5px; }
+      .form-grid { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+      .form-grid label { font-size: 14.5px; gap: 6px; }
+      .modal-box { max-width: 780px; padding: 26px; font-size: 16px; }
+      .modal-box h3 { font-size: 20px; }
+      .bottom-nav { height: 74px; }
+      .nav-btn { font-size: 15px; gap: 4px; }
+      .nav-btn .ico { font-size: 24px; }
+      .login-box { max-width: 460px; padding: 32px; }
+      .login-box h2 { font-size: 23px !important; }
+      .login-box p { font-size: 15.5px !important; }
+      .login-box input { font-size: 18px !important; padding: 12px !important; }
+      .toast { font-size: 16px; padding: 12px 22px; }
+
+      /* 電腦版可選「特大字」模式 */
+      body.pc-xl { zoom: 1.15; }
+    }
   </style>
 </head>
 <body>
@@ -100,6 +141,7 @@
 <div class="topbar">
   <div class="brand">🏠 宿舍與租屋管理後台 <span style="font-size:11px;color:#e5c48c;">v1</span></div>
   <div class="actions" id="top-actions" style="display:none;">
+    <button class="top-btn" id="pc-zoom-btn" onclick="togglePcZoom()" title="切換電腦版特大字體">🔍 特大字</button>
     <a class="top-btn" href="./index.html">首頁</a>
     <button class="top-btn" onclick="openChangePin()">改密碼</button>
     <button class="top-btn" onclick="logout()">登出</button>
@@ -312,6 +354,19 @@ let BANK_INFO = '';
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
+
+function applyPcZoom() {
+  const isXl = localStorage.getItem('yj_dorm_pc_xl') === '1';
+  document.body.classList.toggle('pc-xl', isXl);
+  const btn = document.getElementById('pc-zoom-btn');
+  if (btn) btn.textContent = isXl ? '🔍 恢復大字' : '🔍 特大字';
+}
+function togglePcZoom() {
+  const next = localStorage.getItem('yj_dorm_pc_xl') === '1' ? '0' : '1';
+  localStorage.setItem('yj_dorm_pc_xl', next);
+  applyPcZoom();
+}
+applyPcZoom();
 
 function showToast(msg, isErr) {
   const el = document.getElementById('toast');
