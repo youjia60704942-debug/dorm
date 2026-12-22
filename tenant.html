@@ -81,7 +81,9 @@
   <div id="bind-view" class="card" style="display:none;">
     <h3 id="ui-bind-title">🔑 首次使用・綁定您的房間</h3>
     <p id="ui-bind-desc" style="font-size:13.5px;color:var(--muted);line-height:1.6;"></p>
-    <label><span id="ui-lbl-name">姓名</span><input id="bind-name"></label>
+    <label><span id="ui-lbl-room">選擇您的房間</span>
+      <select id="bind-room"></select>
+    </label>
     <label><span id="ui-lbl-phone">手機號碼</span><input id="bind-phone" type="tel" inputmode="numeric" placeholder="09XXXXXXXX"></label>
     <button class="btn btn-green" id="ui-btn-bind" onclick="doBind()">確認綁定房間</button>
   </div>
@@ -164,12 +166,13 @@ const I18N = {
     loadFail: '❌ 載入失敗：',
     unbound: '尚未綁定',
     bindTitle: '🔑 首次使用・綁定您的房間',
-    bindDesc: '請輸入租約上登記的真實姓名與手機號碼，綁定後即可隨時查房租電費、拍照回報電錶與回報匯款後五碼。',
-    lblName: '姓名',
-    phName: '請輸入真實姓名',
+    bindDesc: '請選擇您的「棟別與房號」並輸入登記的「手機號碼（09 開頭）」，綁定後即可隨時查房租電費、拍照回報電錶與回報匯款後五碼。',
+    lblRoom: '選擇您的房間（棟別／房號）',
+    optPickRoom: '— 請選擇您的房間 —',
+    noRoomsAvail: '（目前無可綁定房間，請聯繫管理師）',
     lblPhone: '手機號碼',
     btnBind: '確認綁定房間',
-    bindNeedInput: '請填寫姓名與手機號碼',
+    bindNeedInput: '請選擇房間並輸入手機號碼',
     bindOk: '✅ 綁定成功！',
     bindFail: '綁定失敗',
     bankTitle: '🏦 匯款帳號資訊',
@@ -257,12 +260,13 @@ const I18N = {
     loadFail: '❌ Tải thất bại: ',
     unbound: 'Chưa liên kết',
     bindTitle: '🔑 Lần đầu sử dụng・Liên kết phòng',
-    bindDesc: 'Vui lòng nhập họ tên và số điện thoại đã đăng ký trên hợp đồng để xem tiền phòng, báo số điện và xác nhận chuyển khoản.',
-    lblName: 'Họ và tên (theo hợp đồng)',
-    phName: 'Nhập đúng họ tên đã đăng ký',
+    bindDesc: 'Vui lòng chọn đúng "Số phòng" và nhập "Số điện thoại (09...)" đã đăng ký để xem tiền phòng, báo số điện và xác nhận chuyển khoản.',
+    lblRoom: 'Chọn phòng của bạn',
+    optPickRoom: '— Vui lòng chọn phòng —',
+    noRoomsAvail: '(Hiện chưa có phòng khả dụng, vui lòng liên hệ quản lý)',
     lblPhone: 'Số điện thoại',
     btnBind: 'Xác nhận liên kết phòng',
-    bindNeedInput: 'Vui lòng nhập họ tên và số điện thoại',
+    bindNeedInput: 'Vui lòng chọn phòng và nhập số điện thoại',
     bindOk: '✅ Liên kết phòng thành công!',
     bindFail: 'Liên kết thất bại',
     bankTitle: '🏦 Thông tin tài khoản chuyển khoản',
@@ -367,6 +371,7 @@ function detectInitialLang() {
 let LANG = detectInitialLang();
 let USER_ID = new URLSearchParams(location.search).get('uid') || '';
 let DATA = null;
+let ROOM_OPTIONS = [];
 let METER_PHOTO_B64 = '';
 
 function t(key) { return (I18N[LANG] && I18N[LANG][key]) || I18N.zh[key] || key; }
@@ -389,8 +394,8 @@ function applyStaticI18n() {
   document.getElementById('lang-toggle').textContent = t('switchBtn');
   document.getElementById('ui-bind-title').textContent = t('bindTitle');
   document.getElementById('ui-bind-desc').textContent = t('bindDesc');
-  document.getElementById('ui-lbl-name').textContent = t('lblName');
-  document.getElementById('bind-name').placeholder = t('phName');
+  document.getElementById('ui-lbl-room').textContent = t('lblRoom');
+  renderRoomOptions();
   document.getElementById('ui-lbl-phone').textContent = t('lblPhone');
   document.getElementById('ui-btn-bind').textContent = t('btnBind');
   document.getElementById('ui-bank-title').textContent = t('bankTitle');
@@ -460,6 +465,8 @@ async function init() {
   }
   if (!res.bound) {
     document.getElementById('room-chip').textContent = t('unbound');
+    ROOM_OPTIONS = res.roomOptions || [];
+    renderRoomOptions();
     document.getElementById('bind-view').style.display = 'block';
     return;
   }
@@ -653,11 +660,24 @@ async function submitMeter() {
   }
 }
 
+function renderRoomOptions() {
+  const sel = document.getElementById('bind-room');
+  if (!sel) return;
+  const prev = sel.value;
+  if (!ROOM_OPTIONS.length) {
+    sel.innerHTML = `<option value="">${t('noRoomsAvail')}</option>`;
+    return;
+  }
+  sel.innerHTML = `<option value="">${t('optPickRoom')}</option>` +
+    ROOM_OPTIONS.map(r => `<option value="${r.roomId}">${r.building} - ${r.roomNo}</option>`).join('');
+  if (prev) sel.value = prev;
+}
+
 async function doBind() {
-  const name = document.getElementById('bind-name').value.trim();
+  const roomId = document.getElementById('bind-room').value;
   const phone = document.getElementById('bind-phone').value.trim();
-  if (!name || !phone) return showToast(t('bindNeedInput'), true);
-  const res = await window.dormPost({ action: 'tenant_bind', userId: USER_ID, name, phone });
+  if (!roomId || !phone) return showToast(t('bindNeedInput'), true);
+  const res = await window.dormPost({ action: 'tenant_bind', userId: USER_ID, roomId, phone });
   if (res.success) {
     showToast(t('bindOk'));
     setTimeout(() => location.reload(), 600);
