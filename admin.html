@@ -134,6 +134,7 @@
     <div class="stats">
       <div class="stat"><div class="v" id="st-paid" style="color:var(--green);">$0</div><div class="l" id="st-exp">本月實收 / 應收 $0</div></div>
       <div class="stat"><div class="v" id="st-occ">0 / 0</div><div class="l">已入住 / 總房數</div></div>
+      <div class="stat"><div class="v" id="st-meter" style="color:var(--blue);">0</div><div class="l">住戶回報電錶・待審核</div></div>
       <div class="stat"><div class="v" id="st-verify" style="color:var(--amber);">0</div><div class="l">住戶已回報・待核帳</div></div>
       <div class="stat"><div class="v" id="st-overdue" style="color:var(--red);">0</div><div class="l">逾期未繳（含電子鎖待停權）</div></div>
     </div>
@@ -145,6 +146,17 @@
         <table>
           <thead><tr><th>物件房號</th><th>住戶</th><th>月份</th><th>未繳金額</th><th>逾期天數</th><th>電子鎖密碼編號</th><th>電子鎖狀態</th><th>操作</th></tr></thead>
           <tbody id="overdue-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 待審核電錶清單 -->
+    <div class="card">
+      <h2><span>⚡ 住戶回報電錶・待審核清單</span></h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>物件房號</th><th>住戶</th><th>月份</th><th>上期 → 回報度數</th><th>預估電費</th><th>回報時間</th><th>操作</th></tr></thead>
+          <tbody id="pending-meter-body"></tbody>
         </table>
       </div>
     </div>
@@ -237,6 +249,24 @@
         </table>
       </div>
     </div>
+
+    <div class="card">
+      <h2>
+        <span>⚡ 本月住戶回報電錶紀錄（含照片存證）</span>
+        <button class="btn btn-sm btn-outline" onclick="loadMeters()">🔄 重新整理</button>
+      </h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>回報時間</th><th class="left">物件房號</th><th>住戶</th><th>月份</th>
+              <th>上期 → 回報度數</th><th>預估電費</th><th>狀態</th><th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="meters-body"></tbody>
+        </table>
+      </div>
+    </div>
   </div>
 
   <!-- 4. 報修管理 -->
@@ -275,6 +305,8 @@ let TOKEN = sessionStorage.getItem('yj_dorm_token') || '';
 let ROOMS = [];
 let BILLS = [];
 let REPAIRS = [];
+let METERS = [];
+let PENDING_METERS = [];
 let BANK_INFO = '';
 
 if ('serviceWorker' in navigator) {
@@ -400,6 +432,7 @@ async function loadDashboard() {
   document.getElementById('st-paid').textContent = '$' + (s.monthPaid || 0).toLocaleString();
   document.getElementById('st-exp').textContent = '本月實收 / 應收 $' + (s.monthExpected || 0).toLocaleString();
   document.getElementById('st-occ').textContent = `${s.occupiedRooms} / ${s.totalRooms}`;
+  document.getElementById('st-meter').textContent = s.pendingMeterCount || 0;
   document.getElementById('st-verify').textContent = s.monthPendingVerify;
   document.getElementById('st-overdue').textContent = s.overdueCount;
 
@@ -428,6 +461,24 @@ async function loadDashboard() {
   } else {
     ovPanel.style.display = 'none';
   }
+
+  // 待審核電錶
+  PENDING_METERS = res.pendingMeters || [];
+  document.getElementById('pending-meter-body').innerHTML = PENDING_METERS.length ? PENDING_METERS.map(m => `
+    <tr>
+      <td><strong>${m.building} ${m.roomNo}</strong></td>
+      <td>${m.tenantName}</td>
+      <td>${m.month}</td>
+      <td>${m.prevMeter} → <strong>${m.currMeter}</strong> <div style="font-size:11px;color:var(--muted);">用 ${m.usedKwh} 度</div></td>
+      <td style="font-weight:800;color:var(--navy);">$${m.estElecFee.toLocaleString()}</td>
+      <td>${m.createdAt || '—'}</td>
+      <td>
+        <div class="act-btns">
+          <button class="btn btn-sm btn-green" onclick="openMeterReviewModal(${m.rowIndex}, true)">📷 看照片審核</button>
+        </div>
+      </td>
+    </tr>
+  `).join('') : '<tr><td colspan="7" style="color:var(--muted);">目前無待審核的電錶回報</td></tr>';
 
   // 待核帳
   const vList = res.pendingVerifyBills || [];
@@ -648,6 +699,102 @@ async function loadBills() {
   BILLS = res.bills || [];
   BANK_INFO = res.bankInfo || BANK_INFO;
   renderBills();
+  loadMeters();
+}
+
+async function loadMeters() {
+  const month = document.getElementById('bill-month').value || curMonthIso();
+  const res = await apiGet('admin_list_meters', { month });
+  if (!res.success) return;
+  METERS = res.meters || [];
+  renderMeters();
+}
+
+function renderMeters() {
+  const badge = s => {
+    if (s === '已套用') return `<span class="badge b-ok">${s}</span>`;
+    if (s === '已退回') return `<span class="badge b-err">${s}</span>`;
+    return `<span class="badge b-warn">${s}</span>`;
+  };
+  document.getElementById('meters-body').innerHTML = METERS.length ? METERS.map(m => `
+    <tr>
+      <td>${m.createdAt}</td>
+      <td class="left"><strong>${m.building} ${m.roomNo}</strong></td>
+      <td>${m.tenantName}</td>
+      <td>${m.month}</td>
+      <td>${m.prevMeter} → <strong>${m.currMeter}</strong> <div style="font-size:11px;color:var(--muted);">用 ${m.usedKwh} 度</div></td>
+      <td>$${m.estElecFee.toLocaleString()}</td>
+      <td>${badge(m.status)}${m.note ? `<div style="font-size:11px;color:var(--muted);margin-top:2px;">${m.note}</div>` : ''}</td>
+      <td>
+        <div class="act-btns">
+          <button class="btn btn-sm ${m.status==='待審核'?'btn-green':'btn-outline'}" onclick="openMeterReviewModal(${m.rowIndex}, false)">${m.status==='待審核'?'📷 看照片審核':'📷 看照片'}</button>
+        </div>
+      </td>
+    </tr>
+  `).join('') : '<tr><td colspan="8" style="color:var(--muted);">本月尚無住戶電錶回報紀錄</td></tr>';
+}
+
+function openMeterReviewModal(rowIndex, fromDash) {
+  const m = (fromDash ? PENDING_METERS : METERS).find(x => x.rowIndex === rowIndex)
+    || PENDING_METERS.find(x => x.rowIndex === rowIndex)
+    || METERS.find(x => x.rowIndex === rowIndex);
+  if (!m) return;
+  const isPending = m.status === '待審核';
+  openModal(`
+    <h3 style="margin-top:0;">⚡ 電錶照片審核：${m.building} ${m.roomNo}（${m.tenantName} / ${m.month}）</h3>
+    <div style="text-align:center;background:#faf6ef;border:1px solid var(--border);border-radius:12px;padding:10px;margin-bottom:12px;">
+      ${m.thumbUrl
+        ? `<img src="${m.thumbUrl}" alt="電錶照片" style="max-width:100%;max-height:340px;border-radius:8px;object-fit:contain;" onerror="this.style.display='none'">`
+        : ''}
+      <div style="margin-top:8px;">
+        ${m.photoUrl ? `<a class="btn btn-sm btn-outline" href="${m.photoUrl}" target="_blank">🔍 開啟 Google Drive 原圖</a>` : '<span style="color:var(--muted);font-size:13px;">無照片連結</span>'}
+      </div>
+    </div>
+    <div class="form-grid">
+      <label>上期電錶度數<input value="${m.prevMeter}" disabled></label>
+      <label>核定本期度數（若房客看錯可直接修正）<input id="mr-curr" type="number" step="0.1" value="${m.currMeter}" ${isPending?'':'disabled'}></label>
+      <label style="grid-column:1 / -1;">備註 / 退回原因（選填）<input id="mr-note" value="${m.note||''}" placeholder="例：已核對照片無誤；或退回原因：照片反光看不清度數" ${isPending?'':'disabled'}></label>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;margin-top:16px;">
+      ${isPending ? `<button class="btn btn-red" onclick="rejectMeter(${m.rowIndex})">❌ 退回重報</button>` : '<span></span>'}
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-outline" onclick="closeModal()">關閉</button>
+        ${isPending ? `
+          <button class="btn btn-green" onclick="approveMeter(${m.rowIndex}, false)">✅ 核准並套用帳單</button>
+          <button class="btn" onclick="approveMeter(${m.rowIndex}, true)">📨 核准套用並推播</button>
+        ` : ''}
+      </div>
+    </div>
+  `);
+}
+
+async function approveMeter(rowIndex, pushBill) {
+  const currMeter = document.getElementById('mr-curr').value;
+  const note = document.getElementById('mr-note').value.trim();
+  const res = await apiPost('admin_approve_meter', { rowIndex, currMeter, pushBill, note });
+  if (res.success) {
+    showToast('✅ ' + (res.message || '已套用到本月帳單'));
+    closeModal();
+    loadDashboard();
+    loadBills();
+    loadRooms();
+  } else {
+    showToast(res.error || '核准失敗', true);
+  }
+}
+
+async function rejectMeter(rowIndex) {
+  const note = document.getElementById('mr-note').value.trim() || '照片不清楚或度數有誤，請重新拍攝回報';
+  if (!confirm('確定要退回此筆電錶回報並透過 LINE 通知住戶重報嗎？')) return;
+  const res = await apiPost('admin_reject_meter', { rowIndex, note });
+  if (res.success) {
+    showToast('已退回並通知住戶重新回報');
+    closeModal();
+    loadDashboard();
+    loadMeters();
+  } else {
+    showToast(res.error || '退回失敗', true);
+  }
 }
 
 function renderBills() {
