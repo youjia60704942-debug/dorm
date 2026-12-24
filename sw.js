@@ -1,5 +1,5 @@
-// VERSION: v20261222-8
-const CACHE_NAME = 'youjia-dorm-v1-8';
+// VERSION: v20261224-9
+const CACHE_NAME = 'youjia-dorm-v1-9';
 const CACHE_URLS = ['./index.html', './admin.html', './tenant.html', './config.js', './manifest.json'];
 
 self.addEventListener('install', e => {

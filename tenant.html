@@ -17,7 +17,8 @@
     .topbar strong { font-size: 15.5px; white-space: nowrap; }
     .top-right { display: flex; align-items: center; gap: 6px; min-width: 0; }
     .room-chip { font-size: 11.5px; background: rgba(255,255,255,0.16); padding: 4px 9px; border-radius: 999px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px; }
-    .lang-btn { border: 1px solid rgba(255,255,255,0.38); background: rgba(255,255,255,0.14); color: #fffaf0; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 800; cursor: pointer; white-space: nowrap; }
+    .lang-select { border: 1px solid rgba(255,255,255,0.42); background: rgba(255,255,255,0.16); color: #fffaf0; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 800; cursor: pointer; width: auto; margin: 0; }
+    .lang-select option { color: #2b1d12; background: #fff; }
     .wrap { max-width: 560px; margin: 14px auto; padding: 0 12px; }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 12px; box-shadow: 0 4px 14px rgba(61,40,23,0.05); }
     .card h3 { margin: 0 0 10px; font-size: 16px; color: var(--navy); }
@@ -45,7 +46,7 @@
       body { font-size: 16.5px; padding-bottom: 84px; }
       .topbar { padding: 15px 22px; }
       .topbar strong { font-size: 19px; }
-      .room-chip, .lang-btn { font-size: 14px; padding: 6px 13px; max-width: 240px; }
+      .room-chip, .lang-select { font-size: 14px; padding: 6px 13px; max-width: 240px; }
       .wrap { max-width: 680px; margin: 22px auto; }
       .card { padding: 22px; }
       .card h3 { font-size: 19px; }
@@ -65,7 +66,11 @@
   <strong id="ui-app-title">🏠 住戶服務專區</strong>
   <div class="top-right">
     <span id="room-chip" class="room-chip">載入中…</span>
-    <button type="button" id="lang-toggle" class="lang-btn" onclick="toggleLang()">Tiếng Việt</button>
+    <select id="lang-select" class="lang-select" onchange="setLang(this.value)" aria-label="Language">
+      <option value="zh">🇹🇼 中文</option>
+      <option value="vi">🇻🇳 Việt</option>
+      <option value="en">🇵🇭 EN</option>
+    </select>
   </div>
 </div>
 
@@ -356,16 +361,122 @@ const I18N = {
       '處理中': 'Đang xử lý',
       '已完成': 'Hoàn thành'
     }
+  },
+  en: {
+    appTitle: '🏠 Resident Portal',
+    loading: '⏳ Connecting and verifying your LINE account…',
+    noLine: '⚠️ Please open this page from the official dormitory LINE menu.',
+    loadFail: '❌ Failed to load: ',
+    unbound: 'Not linked',
+    bindTitle: '🔑 First-Time Setup · Link Your Room',
+    bindDesc: 'Please select your Room Number and enter your registered mobile number (09...) to view bills, submit meter readings, and report transfers.',
+    lblRoom: 'Select Your Room',
+    optPickRoom: '— Please select your room —',
+    noRoomsAvail: '(No available rooms yet, please contact admin)',
+    lblPhone: 'Mobile Number',
+    btnBind: 'Confirm & Link Room',
+    bindNeedInput: 'Please select your room and enter your mobile number',
+    bindOk: '✅ Room linked successfully!',
+    bindFail: 'Linking failed',
+    bankTitle: '🏦 Bank Transfer Account',
+    bankFallback: 'Please transfer using the bank account provided by the landlord',
+    histBillsTitle: '📜 Billing History',
+    latestBillTitle: '🧾 Latest Bill',
+    curBillTitle: '🧾 Current Bill',
+    noBillYet: 'No bills available yet.',
+    noRecord: 'No records yet',
+    rent: 'Monthly Rent',
+    meterReading: 'Meter Reading',
+    kwhUnit: 'kWh',
+    elecFee: 'Electricity Fee',
+    otherFee: 'Other Charges',
+    totalDue: 'Total Amount Due',
+    dueDate: 'Due Date',
+    reportedLast5: 'Reported Last 5 Digits',
+    reportPayPrompt: '💰 Already paid? Enter the last 5 digits of your bank account to notify the landlord',
+    phLast5: 'e.g. 12345',
+    phPayNote: 'Note (optional)',
+    btnPay: 'Submit Payment Report',
+    sending: '⏳ Submitting…',
+    needLast5: 'Please enter the last 5 digits of your bank account',
+    payOk: '✅ Payment reported! Waiting for verification.',
+    usedLabel: 'Used',
+    meterTitle: '⚡ Submit Electricity Meter Reading (Photo Required)',
+    roomLabel: 'Room: ',
+    prevMeterLabel: 'Previous Reading: ',
+    rateLabel: 'Rate: ',
+    lblMtMonth: 'Billing Month',
+    lblMtCurr: 'Current Meter Reading (exact digits on meter)',
+    phMtCurr: 'e.g. 1580.5',
+    lblMtPhoto: '📷 Take or Upload Meter Photo (Required)',
+    btnMtPhoto: '📷 Take / Choose Meter Photo',
+    photoHint: 'Please take a clear photo showing all digits on the meter',
+    photoProcessing: '⏳ Processing photo…',
+    photoReady: '✅ Photo ready (~{kb} KB)',
+    lblMtNote: 'Note (optional)',
+    phMtNote: 'e.g. Early reading before month-end',
+    btnMtSubmit: 'Submit Meter Reading',
+    mtUploading: '⏳ Uploading photo & reading…',
+    mtOk: '✅ Meter reading submitted for review!',
+    mtWarnLower: '⚠️ Current reading ({curr}) is lower than previous ({prev}). Please double-check.',
+    mtEstPreview: 'Estimated usage: <strong>{used} kWh</strong> × ${rate} ＝ Est. electricity <strong style="color:var(--red);">${fee}</strong>',
+    needMtMonth: 'Please select a billing month',
+    needMtCurr: 'Please enter the current meter reading',
+    errMtLower: 'Current reading cannot be lower than previous reading',
+    needMtPhoto: 'Please take or upload a photo of the electric meter',
+    histMetersTitle: '📊 My Meter Reading History',
+    noMeterRec: 'No meter readings submitted yet',
+    estFeeShort: 'Est. Electricity',
+    viewPhoto: '📷 View Photo',
+    notePrefix: 'Note: ',
+    reportTime: 'Submitted: ',
+    rpTitle: '🔧 Maintenance / Repair Request',
+    lblRpCat: 'Category',
+    lblRpDesc: 'Problem Description (location & details)',
+    phRpDesc: 'e.g. Bathroom shower leaking, A/C dripping water…',
+    btnRpSubmit: 'Submit Repair Request',
+    needRpDesc: 'Please describe the issue',
+    rpOk: '✅ Repair request sent to landlord!',
+    histRpTitle: '📋 My Repair Requests',
+    noRpRec: 'No repair requests yet',
+    landlordReply: 'Landlord reply: ',
+    tabBill: 'Bills',
+    tabMeter: 'Meter',
+    tabRepair: 'Repair',
+    netErr: 'Network busy, please try again',
+    submitFail: 'Submission failed',
+    cats: [
+      { v: '水電漏水', t: 'Plumbing / Water Leak' },
+      { v: '冷氣／熱水器／家電', t: 'A/C / Water Heater / Appliances' },
+      { v: '大門電子鎖／門禁', t: 'Smart Door Lock / Access' },
+      { v: '網路／Wi-Fi', t: 'Internet / Wi-Fi' },
+      { v: '門窗／家具損壞', t: 'Door / Window / Furniture' },
+      { v: '其他', t: 'Other' }
+    ],
+    statusMap: {
+      '未繳': 'Unpaid',
+      '待核帳': 'Verifying',
+      '已繳清': 'Paid',
+      '薪資代扣': 'Salary Deducted',
+      '待審核': 'Pending Review',
+      '已套用': 'Approved',
+      '已退回': 'Please Resubmit',
+      '待處理': 'Pending',
+      '處理中': 'In Progress',
+      '已完成': 'Completed'
+    }
   }
 };
 
 function detectInitialLang() {
   const q = new URLSearchParams(location.search).get('lang');
-  if (q === 'vi' || q === 'zh') return q;
+  if (q === 'vi' || q === 'zh' || q === 'en') return q;
   const saved = localStorage.getItem('yj_dorm_lang');
-  if (saved === 'vi' || saved === 'zh') return saved;
+  if (saved === 'vi' || saved === 'zh' || saved === 'en') return saved;
   const nav = (navigator.language || '').toLowerCase();
-  return nav.startsWith('vi') ? 'vi' : 'zh';
+  if (nav.startsWith('vi')) return 'vi';
+  if (nav.startsWith('en') || nav.startsWith('tl') || nav.startsWith('fil')) return 'en';
+  return 'zh';
 }
 
 let LANG = detectInitialLang();
@@ -375,15 +486,15 @@ let ROOM_OPTIONS = [];
 let METER_PHOTO_B64 = '';
 
 function t(key) { return (I18N[LANG] && I18N[LANG][key]) || I18N.zh[key] || key; }
-function trStatus(s) { return (LANG === 'vi' && I18N.vi.statusMap[s]) ? I18N.vi.statusMap[s] : s; }
+function trStatus(s) { return (I18N[LANG] && I18N[LANG].statusMap && I18N[LANG].statusMap[s]) ? I18N[LANG].statusMap[s] : s; }
 function trCat(c) {
-  if (LANG !== 'vi') return c;
-  const hit = I18N.vi.cats.find(x => x.v === c);
+  if (LANG === 'zh') return c;
+  const hit = (I18N[LANG] && I18N[LANG].cats || []).find(x => x.v === c);
   return hit ? hit.t : c;
 }
 
-function toggleLang() {
-  LANG = LANG === 'zh' ? 'vi' : 'zh';
+function setLang(l) {
+  LANG = (l === 'vi' || l === 'en') ? l : 'zh';
   localStorage.setItem('yj_dorm_lang', LANG);
   applyStaticI18n();
   if (DATA) renderAll();
@@ -391,7 +502,8 @@ function toggleLang() {
 
 function applyStaticI18n() {
   document.getElementById('ui-app-title').textContent = t('appTitle');
-  document.getElementById('lang-toggle').textContent = t('switchBtn');
+  const langSel = document.getElementById('lang-select');
+  if (langSel) langSel.value = LANG;
   document.getElementById('ui-bind-title').textContent = t('bindTitle');
   document.getElementById('ui-bind-desc').textContent = t('bindDesc');
   document.getElementById('ui-lbl-room').textContent = t('lblRoom');
